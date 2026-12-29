@@ -27,15 +27,69 @@
     .theme-options{display:flex;gap:9px;flex-wrap:wrap}.swatch{width:37px;height:37px;border-radius:50%;border:3px solid #fff;outline:1px solid var(--line)}.swatch.selected{outline:2px solid var(--ink)}.settings-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 0;border-bottom:1px solid #f0ede8}.settings-row:last-child{border:0}.settings-row strong{font-size:12px}.settings-row small{display:block;font-size:10px;color:var(--muted);margin-top:4px}.switch{appearance:none;width:38px;height:22px;background:#d8d4cd;border-radius:30px;position:relative;cursor:pointer;transition:.2s}.switch:checked{background:var(--green)}.switch:after{content:"";width:16px;height:16px;background:white;position:absolute;top:3px;left:3px;border-radius:50%;transition:.2s}.switch:checked:after{left:19px}
     .mobile-nav{display:none}.notice{font-size:10px;color:#847d75;line-height:1.6;padding:11px 13px;background:#f6f3ee;border-radius:11px;margin-top:13px}.toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);opacity:0;background:#282724;color:#fff;padding:11px 16px;border-radius:12px;font-size:11px;transition:.25s;z-index:20;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
     .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:30px;background:var(--surface2);color:var(--muted);font-size:9px}.pill.success{background:#eaf1e9;color:#5c7d62}.footnote{font-size:9px;color:#a19a91;line-height:1.5;margin-top:20px}
+
+    .shell{display:none}.shell.unlocked{display:block}
+    .auth-gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:auto;padding:24px;background:radial-gradient(circle at 15% 12%,#efe6e1 0,transparent 34%),radial-gradient(circle at 88% 82%,#e7eee6 0,transparent 32%),#f7f5f1}
+    .auth-card{width:min(100%,480px);background:#fff;border:1px solid #e9e5de;border-radius:22px;padding:30px;box-shadow:0 22px 70px rgba(48,40,33,.10)}
+    .auth-brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:750;letter-spacing:-.7px}
+    .auth-mark{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:#f2e8e5;color:#a47e78;font-size:23px}
+    .auth-card h1{font-size:24px;letter-spacing:-.9px;margin:25px 0 7px}.auth-card p{font-size:12px;color:#88847d;line-height:1.65;margin:0 0 19px}
+    .auth-form{display:grid;gap:12px}.auth-card .field input{padding:13px 14px;font-size:13px}
+    .auth-actions{display:grid;gap:9px;margin-top:5px}.auth-actions .btn{font-size:12px;padding:13px}
+    .auth-card .btn{font-size:12px}.auth-card .btn.ghost{border:1px solid #e9e5de}
+    .auth-message{min-height:18px;font-size:11px;line-height:1.5;color:#8b6c66;margin-top:13px}
+    .pair-panel{display:grid;gap:13px}.pair-status{font-size:12px;line-height:1.65;color:#69645e;background:#f7f5f1;border-radius:13px;padding:14px}
+    .invite-box{background:#eef2ec;border:1px solid #dfe8dc;border-radius:14px;padding:16px;text-align:center}
+    .invite-code{font-size:24px;font-weight:800;letter-spacing:2px;color:#526d57;word-break:break-word;margin:7px 0}
+    .invite-expiry{font-size:10px;color:#6f796e}
+    .auth-divider{height:1px;background:#eeeae4;margin:2px 0}
+    .auth-foot{font-size:10px;color:#9a948b;line-height:1.6;margin-top:16px}
+    .top-right #logoutBtn{padding:8px 10px}
+    @media(max-width:560px){.auth-card{padding:23px 19px;border-radius:19px}.auth-card h1{font-size:22px}.auth-gate{padding:15px}}
+    .auth-gate[hidden],[hidden]{display:none!important}
+
     @media(max-width:850px){.shell{padding:21px 20px 105px}.layout{grid-template-columns:1fr}.sidebar{display:none}.two-col{grid-template-columns:1fr 1fr}.mobile-nav{display:flex;position:fixed;z-index:10;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));justify-content:space-around}.mobile-nav button{border:0;background:none;color:var(--muted);display:grid;justify-items:center;gap:3px;font-size:9px;min-width:50px}.mobile-nav button span:first-child{font-size:17px}.mobile-nav button.active{color:var(--accent);font-weight:700}.date-label{display:none}}
     @media(max-width:560px){.shell{padding:17px 14px 100px}.topbar{margin-bottom:20px}.brand-mark{width:37px;height:37px}.brand-name{font-size:17px}.avatar-pair{padding:4px 7px}.avatar{width:23px;height:23px}.page-heading h1{font-size:23px}.hero{padding:22px 19px}.hero h2{font-size:22px}.hero-date{min-width:75px}.days{font-size:29px}.stats{gap:8px}.stat{padding:13px 12px}.stat-value{font-size:18px}.stat-top{font-size:9px}.stat-ico{width:24px;height:24px}.two-col{grid-template-columns:1fr}.card{padding:16px;border-radius:16px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.question{font-size:21px}}
   </style>
 </head>
 <body>
-<div class="shell">
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <div class="auth-brand"><span class="auth-mark">♡</span><span>Together<span style="color:#a47e78">.</span></span></div>
+    <h1 id="authHeading">A little space for two.</h1>
+    <p id="authDescription">Masuk atau buat akun untuk menghubungkan ruang pribadi kalian. Hanya dua akun yang dapat menjadi anggota satu ruang.</p>
+    <form id="authForm" class="auth-form">
+      <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="nama@email.com" required></div>
+      <div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Minimal 8 karakter" required></div>
+      <div class="auth-actions">
+        <button class="btn" id="authSubmit" type="submit">Sign in</button>
+        <button class="btn ghost" id="authModeToggle" type="button">Belum punya akun? Daftar</button>
+      </div>
+    </form>
+    <section class="pair-panel" id="pairPanel" hidden>
+      <div class="pair-status" id="pairStatus">Memeriksa ruang Together...</div>
+      <button class="btn" id="createPairBtn" type="button" hidden>Buat ruang berdua</button>
+      <div class="invite-box" id="inviteCodeBox" hidden>
+        <div class="eyebrow">KODE UNDANGAN SEKALI PAKAI</div>
+        <div class="invite-code" id="inviteCode"></div>
+        <div class="invite-expiry" id="inviteExpiry">Berlaku selama 30 menit.</div>
+        <button class="btn secondary small" id="copyInviteBtn" type="button">Salin kode</button>
+      </div>
+      <div class="auth-divider" id="pairDivider" hidden></div>
+      <form id="joinForm" class="auth-form" hidden>
+        <div class="field"><label for="joinCode">Kode dari pasangan</label><input id="joinCode" autocomplete="off" maxlength="16" placeholder="Masukkan kode undangan"></div>
+        <button class="btn" type="submit">Hubungkan dengan pasangan</button>
+      </form>
+      <button class="btn ghost" id="gateSignOutBtn" type="button">Keluar dari akun</button>
+    </section>
+    <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+    <div class="auth-foot">Ruang kalian bersifat privat. Data hanya dapat dibaca oleh dua akun yang berhasil dipasangkan.</div>
+  </div>
+</div>
+<div class="shell" id="appShell">
   <header class="topbar">
     <div class="brand"><div class="brand-mark">♡</div><div><div class="brand-name">Together<span style="color:var(--accent)">.</span></div><div class="brand-tag">A little space for us</div></div></div>
-    <div class="top-right"><span class="date-label" id="today"></span><div class="avatar-pair"><div class="avatar" id="avatarA">A</div><span class="pair-heart">♥</span><div class="avatar b" id="avatarB">B</div></div></div>
+    <div class="top-right"><span class="date-label" id="today"></span><div class="avatar-pair"><div class="avatar" id="avatarA">A</div><span class="pair-heart">♥</span><div class="avatar b" id="avatarB">B</div></div><button class="btn ghost small" id="logoutBtn" type="button">Sign out</button></div>
   </header>
   <div class="layout">
     <aside class="sidebar">
@@ -52,7 +106,7 @@
     </aside>
     <main>
       <section class="page active" id="page-home">
-        <div class="page-heading"><div><div class="eyebrow">YOUR SHARED SPACE</div><h1>Good things grow together.</h1><div class="subheading">Satu ruang kecil untuk saling menjaga dan merencanakan masa depan.</div></div><span class="pill" id="modePill">● Demo space</span></div>
+        <div class="page-heading"><div><div class="eyebrow">YOUR SHARED SPACE</div><h1>Good things grow together.</h1><div class="subheading">Satu ruang kecil untuk saling menjaga dan merencanakan masa depan.</div></div><span class="pill success" id="modePill">● Private synced</span></div>
         <div class="hero"><div class="hero-copy"><div class="eyebrow" style="color:#8a7770">OUR JOURNEY</div><h2 id="heroTitle">A little world for two.</h2><p id="heroSubtitle">Every ordinary day can become a memory.</p></div><div class="hero-date"><div class="days" id="daysTogether">—</div><div class="days-label">days together</div></div></div>
         <div class="grid stats">
           <div class="card stat"><div class="stat-top">Our saving <span class="stat-ico">◫</span></div><div class="stat-value" id="statSaving">Rp0</div><div class="stat-caption">total kontribusi bersama</div></div>
@@ -63,7 +117,7 @@
           <div class="card"><div class="section-title"><h3>Little reminders</h3><button class="link-btn" data-go="together">See all →</button></div><div id="homeChecks"></div></div>
           <div class="card"><div class="section-title"><h3>One question today</h3><button class="link-btn" data-go="play">Open game →</button></div><div class="eyebrow">DAILY DEEP TALK</div><div class="question" id="homeQuestion"></div><div class="pill">Take a moment to listen.</div></div>
         </div>
-        <div class="footnote">Demo mode menyimpan data di browser ini. Sinkronisasi lintas perangkat memerlukan backend online yang dikonfigurasi.</div>
+        <div class="footnote">Ruang privat kalian. Perubahan akan disimpan ke cloud dan disinkronkan ke akun pasangan.</div>
       </section>
 
       <section class="page" id="page-together">
@@ -88,7 +142,7 @@
         <div class="page-heading"><div><div class="eyebrow">DREAM IT, PLAN IT</div><h1>Our Goals.</h1><div class="subheading">Mencatat kontribusi dan tujuan yang ingin dicapai bersama.</div></div></div>
         <div class="grid two-col">
           <div class="card"><div class="section-title"><h3>Shared saving</h3><span class="pill success">Manual ledger</span></div><div class="eyebrow" id="goalNameTop">OUR GOAL</div><div class="goal-amount" id="savingTotal">Rp0</div><div class="goal-line"><span id="goalProgressText">Rp0 terkumpul</span><span id="goalPercent">0%</span></div><div class="goal-progress"><span id="goalProgressBar"></span></div><div class="notice">Ini adalah catatan kontribusi, bukan rekening bersama atau tempat penyimpanan uang.</div></div>
-          <div class="card"><div class="section-title"><h3>Add contribution</h3><small>Record a deposit</small></div><form id="depositForm" class="form-grid"><div class="field"><label>Amount (Rp)</label><input id="depositAmount" type="number" min="1" placeholder="100000" required></div><div class="field"><label>Contributed by</label><select id="depositBy"><option value="A">Partner A</option><option value="B">Partner B</option></select></div><div class="field full"><label>Note</label><input id="depositNote" maxlength="80" placeholder="Tabungan bulan ini"></div><div class="field full"><button class="btn" type="submit">Add to ledger</button></div></form></div>
+          <div class="card"><div class="section-title"><h3>Add contribution</h3><small>Record a deposit</small></div><form id="depositForm" class="form-grid"><div class="field"><label>Amount (Rp)</label><input id="depositAmount" type="number" min="1" placeholder="100000" required></div><div class="field"><label>Contributed by</label><select id="depositBy" disabled><option value="A">Partner A</option><option value="B">Partner B</option></select></div><div class="field full"><label>Note</label><input id="depositNote" maxlength="80" placeholder="Tabungan bulan ini"></div><div class="field full"><button class="btn" type="submit">Add to ledger</button></div></form></div>
         </div>
         <div class="grid two-col" style="margin-top:15px">
           <div class="card"><div class="section-title"><h3>Saving history</h3><small>Latest contributions</small></div><div id="transactions"></div></div>
@@ -99,7 +153,7 @@
       <section class="page" id="page-memories">
         <div class="page-heading"><div><div class="eyebrow">KEEP THE LITTLE THINGS</div><h1>Our Memories.</h1><div class="subheading">Catatan kecil yang ingin kalian ingat kembali.</div></div></div>
         <div class="grid two-col">
-          <div class="card"><div class="section-title"><h3>Add a memory</h3><small>Write it down</small></div><form id="memoryForm" class="form-grid"><div class="field full"><label>Memory title</label><input id="memoryTitle" maxlength="70" placeholder="Hari yang sederhana tapi menyenangkan" required></div><div class="field full"><label>Your story</label><textarea id="memoryBody" maxlength="600" placeholder="Apa yang terjadi hari ini?"></textarea></div><div class="field"><label>Date</label><input id="memoryDate" type="date"></div><div class="field"><label>Saved by</label><select id="memoryBy"><option value="A">Partner A</option><option value="B">Partner B</option></select></div><div class="field full"><button class="btn" type="submit">Save memory</button></div></form></div>
+          <div class="card"><div class="section-title"><h3>Add a memory</h3><small>Write it down</small></div><form id="memoryForm" class="form-grid"><div class="field full"><label>Memory title</label><input id="memoryTitle" maxlength="70" placeholder="Hari yang sederhana tapi menyenangkan" required></div><div class="field full"><label>Your story</label><textarea id="memoryBody" maxlength="600" placeholder="Apa yang terjadi hari ini?"></textarea></div><div class="field"><label>Date</label><input id="memoryDate" type="date"></div><div class="field"><label>Saved by</label><select id="memoryBy" disabled><option value="A">Partner A</option><option value="B">Partner B</option></select></div><div class="field full"><button class="btn" type="submit">Save memory</button></div></form></div>
           <div class="card"><div class="section-title"><h3>Memory lane</h3><small id="memoryCount">0 moments</small></div><div id="memoryList"></div></div>
         </div>
       </section>
@@ -107,19 +161,27 @@
       <section class="page" id="page-settings">
         <div class="page-heading"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Settings.</h1><div class="subheading">Atur identitas ruang dan warna tampilan perangkat ini.</div></div></div>
         <div class="grid two-col">
-          <div class="card"><div class="section-title"><h3>Your space</h3><small>Local demo profile</small></div><form id="profileForm" class="form-grid"><div class="field"><label>Name A</label><input id="nameA" maxlength="28"></div><div class="field"><label>Name B</label><input id="nameB" maxlength="28"></div><div class="field full"><label>Relationship start date</label><input id="relationshipDate" type="date"></div><div class="field full"><button class="btn" type="submit">Save profile</button></div></form><div class="notice">Profil dan seluruh data demo hanya tersimpan pada browser/perangkat ini. Kode undangan online belum aktif.</div></div>
+          <div class="card"><div class="section-title"><h3>Your space</h3><small>Shared couple profile</small></div><form id="profileForm" class="form-grid"><div class="field"><label>Name A</label><input id="nameA" maxlength="28"></div><div class="field"><label>Name B</label><input id="nameB" maxlength="28"></div><div class="field full"><label>Relationship start date</label><input id="relationshipDate" type="date"></div><div class="field full"><button class="btn" type="submit">Save profile</button></div></form><div class="notice">Nama dan tanggal hubungan tersimpan bersama, sehingga perubahan terlihat di kedua perangkat.</div></div>
           <div class="card"><div class="section-title"><h3>Personal theme</h3><small>This device only</small></div><div class="eyebrow" style="margin-bottom:12px">CHOOSE A PALETTE</div><div class="theme-options" id="themes"><button class="swatch" data-color="#a47e78" style="background:#a47e78"></button><button class="swatch" data-color="#718d78" style="background:#718d78"></button><button class="swatch" data-color="#8581a8" style="background:#8581a8"></button><button class="swatch" data-color="#bd9367" style="background:#bd9367"></button><button class="swatch" data-color="#6e8998" style="background:#6e8998"></button><button class="swatch" data-color="#aa8295" style="background:#aa8295"></button></div><div class="settings-row" style="margin-top:15px"><div><strong>Custom accent color</strong><small>Pilih warna sesuai selera.</small></div><input type="color" id="customColor" value="#a47e78" style="width:43px;height:34px;border:0;background:none"></div><div class="settings-row"><div><strong>Dark appearance</strong><small>Use a darker color scheme.</small></div><input class="switch" type="checkbox" id="darkMode"></div></div>
         </div>
-        <div class="card" style="margin-top:15px"><div class="section-title"><h3>About this version</h3><span class="pill">v0.1 · Demo</span></div><p class="subheading" style="margin:0 0 12px">Versi ini adalah fondasi frontend/PWA. Login online, pairing lintas perangkat, realtime sync, background location 24 jam, push notification, upload media, QRIS, dan pencairan dana belum diaktifkan.</p><button class="btn ghost small" id="exportData">Export my demo data</button> <button class="btn ghost small" id="resetData">Reset demo data</button></div>
+        <div class="card" style="margin-top:15px"><div class="section-title"><h3>About this version</h3><span class="pill success">v0.2 · Private beta</span></div><p class="subheading" style="margin:0 0 12px">Login, pairing dua akun, penyimpanan cloud bersama, dan sinkronisasi realtime sudah dihubungkan. Pelacakan lokasi 24 jam di latar belakang, push notification, upload media, QRIS, dan pencairan dana belum tersedia.</p><button class="btn ghost small" id="exportData">Export my demo data</button> <button class="btn ghost small" id="resetData">Reset demo data</button></div>
       </section>
     </main>
   </div>
 </div>
 <nav class="mobile-nav" id="mobileNav"><button class="active" data-page="home"><span>⌂</span>Home</button><button data-page="together"><span>⌖</span>Together</button><button data-page="play"><span>✳</span>Play</button><button data-page="goals"><span>◫</span>Goals</button><button data-page="memories"><span>▧</span>Memories</button><button data-page="settings"><span>⚙</span>More</button></nav>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
 <script>
 (() => {
-  const KEY='together_demo_v1';
+  const KEY='together_demo_v2';
+  const supabase = window.supabase.createClient(
+    window.TOGETHER_SUPABASE_CONFIG.url,
+    window.TOGETHER_SUPABASE_CONFIG.publishableKey,
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+  );
+  let currentUser=null,currentCoupleId=null,activeRole=null,realtimeChannel=null,pairingChannel=null,syncTimer=null,authMode='signin',lastInviteCode='';
   const questions=[
     'Hal sederhana apa yang akhir-akhir ini membuatmu merasa disayangi?',
     'Apa satu impian yang ingin sekali kita wujudkan bersama?',
@@ -133,15 +195,205 @@
     'Kalau punya satu hari bebas tanpa agenda, bagaimana kamu ingin menghabiskannya?'
   ];
   const would=['Liburan ke pantai atau kabin di pegunungan?','Makan malam romantis atau road trip spontan?','Masak bersama atau mencoba restoran baru?','Sunrise date atau stargazing malam hari?','Kota yang ramai atau tempat tenang di alam?'];
-  const defaults=()=>({names:{A:'You',B:'Partner'},relationshipDate:'',theme:'#a47e78',dark:false,checkins:{},moods:{},answers:{},choices:{},kindNotes:[],memories:[],goal:{name:'Nikah',target:20000000,entries:[]}});
-  let state=loadState(),watchId=null;
-  function loadState(){try{return {...defaults(),...(JSON.parse(localStorage.getItem(KEY))||{})}}catch{return defaults()}}
-  function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+  const defaults=()=>({names:{A:'Partner A',B:'Partner B'},relationshipDate:'',theme:'#a47e78',dark:false,checkins:{},moods:{},answers:{},choices:{},kindNotes:[],memories:[],goal:{name:'Nikah',target:20000000,entries:[]}});
+  let state=defaults(),watchId=null;
+  function mergeState(value){const base=defaults(),incoming=value&&typeof value==='object'?value:{};return {...base,...incoming,names:{...base.names,...(incoming.names||{})},goal:{...base.goal,...(incoming.goal||{}),entries:Array.isArray(incoming.goal?.entries)?incoming.goal.entries:[]}}}
+  function pairCacheKey(){return currentCoupleId?'together_pair_'+currentCoupleId:null}
+  function cachePairState(){const key=pairCacheKey();if(key)localStorage.setItem(key,JSON.stringify(state))}
+  async function syncToCloud(){
+    if(!currentCoupleId||!currentUser)return;
+    const {error}=await supabase.from('couple_data').upsert({
+      couple_id:currentCoupleId,payload:state,updated_at:new Date().toISOString(),updated_by:currentUser.id
+    },{onConflict:'couple_id'});
+    if(error)toast('Perubahan belum tersinkron: '+error.message);
+  }
+  function save(){cachePairState();render();if(currentCoupleId){clearTimeout(syncTimer);syncTimer=setTimeout(syncToCloud,350)}}
   function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function money(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0)}
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
   function currentQ(){const n=Math.floor(new Date(todayKey()).getTime()/86400000);return questions[((n%questions.length)+questions.length)%questions.length]}
+
+  const authGate=document.getElementById('authGate');
+  const authForm=document.getElementById('authForm');
+  const pairPanel=document.getElementById('pairPanel');
+  function authMessage(message,isError=false){const node=document.getElementById('authMessage');node.textContent=message||'';node.style.color=isError?'#a05c53':'#8b6c66'}
+  function authBusy(busy){document.getElementById('authSubmit').disabled=busy;document.getElementById('createPairBtn').disabled=busy}
+  function setAuthMode(mode){
+    authMode=mode;
+    document.getElementById('authHeading').textContent=mode==='signup'?'Create your account.':'A little space for two.';
+    document.getElementById('authDescription').textContent=mode==='signup'?'Buat akun pribadi terlebih dahulu. Setelah itu, hubungkan hanya dengan satu akun pasangan.':'Masuk untuk membuka ruang Together yang telah dipasangkan dengan pasanganmu.';
+    document.getElementById('authSubmit').textContent=mode==='signup'?'Create account':'Sign in';
+    document.getElementById('authModeToggle').textContent=mode==='signup'?'Sudah punya akun? Sign in':'Belum punya akun? Daftar';
+    document.getElementById('authPassword').autocomplete=mode==='signup'?'new-password':'current-password';
+    authMessage('');
+  }
+  function showGate(message=''){
+    if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null}
+    if(pairingChannel){supabase.removeChannel(pairingChannel);pairingChannel=null}
+    currentUser=null;currentCoupleId=null;activeRole=null;
+    document.getElementById('appShell').classList.remove('unlocked');
+    authForm.hidden=false;pairPanel.hidden=true;
+    document.getElementById('createPairBtn').hidden=true;
+    document.getElementById('joinForm').hidden=true;
+    document.getElementById('pairDivider').hidden=true;
+    document.getElementById('inviteCodeBox').hidden=true;
+    authGate.hidden=false;
+    authMessage(message);
+    setAuthMode('signin');
+  }
+  function displayInvite(code,expiry){
+    lastInviteCode=code;
+    document.getElementById('inviteCode').textContent=code;
+    document.getElementById('inviteExpiry').textContent='Berlaku sampai '+new Date(expiry).toLocaleString('id-ID')+'. Gunakan satu kali.';
+    document.getElementById('inviteCodeBox').hidden=false;
+  }
+  async function activatePair(coupleId,role,members){
+    currentCoupleId=coupleId;activeRole=role;
+    const {data:row,error}=await supabase.from('couple_data').select('payload').eq('couple_id',coupleId).maybeSingle();
+    if(error){authMessage('Gagal membuka data bersama: '+error.message,true);return}
+    state=row?.payload&&Object.keys(row.payload).length?mergeState(row.payload):defaults();
+    if(!row){
+      const {error:insertError}=await supabase.from('couple_data').insert({couple_id:coupleId,payload:state,updated_by:currentUser.id});
+      if(insertError&&insertError.code!=='23505'){authMessage('Gagal menyiapkan ruang: '+insertError.message,true);return}
+      if(insertError?.code==='23505'){
+        const retry=await supabase.from('couple_data').select('payload').eq('couple_id',coupleId).single();
+        if(retry.error){authMessage('Gagal memuat ruang: '+retry.error.message,true);return}
+        state=mergeState(retry.data.payload);
+      }
+    }
+    cachePairState();
+    document.getElementById('depositBy').value=role;
+    document.getElementById('memoryBy').value=role;
+    document.getElementById('depositBy').disabled=true;
+    document.getElementById('memoryBy').disabled=true;
+    document.getElementById('memoryDate').value=todayKey();
+    authGate.hidden=true;
+    document.getElementById('appShell').classList.add('unlocked');
+    document.getElementById('modePill').textContent='● Private synced';
+    render();
+    if(realtimeChannel)supabase.removeChannel(realtimeChannel);
+    realtimeChannel=supabase.channel('together-data-'+coupleId)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'couple_data',filter:'couple_id=eq.'+coupleId},payload=>{
+        if(payload.new?.updated_by===currentUser?.id)return;
+        if(payload.new?.payload){state=mergeState(payload.new.payload);cachePairState();render();toast('Data pasangan tersinkron.')}
+      }).subscribe(status=>{
+        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Realtime belum aktif. Periksa Realtime di Supabase.');
+      });
+  }
+  async function refreshPairStatus(user){
+    if(!user)return;
+    currentUser=user;
+    authForm.hidden=true;pairPanel.hidden=false;authGate.hidden=false;
+    document.getElementById('createPairBtn').hidden=true;
+    document.getElementById('joinForm').hidden=true;
+    document.getElementById('pairDivider').hidden=true;
+    document.getElementById('inviteCodeBox').hidden=true;
+    authMessage('');
+    const {data:membership,error}=await supabase.from('couple_members')
+      .select('couple_id,role').eq('user_id',user.id).maybeSingle();
+    if(error){authMessage('Tidak dapat memeriksa keanggotaan: '+error.message,true);return}
+    if(!membership){
+      if(pairingChannel){supabase.removeChannel(pairingChannel);pairingChannel=null}
+      document.getElementById('pairStatus').textContent='Akunmu belum terhubung ke ruang mana pun. Buat ruang baru sebagai Partner A, atau masukkan kode undangan dari pasangan sebagai Partner B.';
+      document.getElementById('createPairBtn').textContent='Buat ruang berdua';
+      document.getElementById('createPairBtn').hidden=false;
+      document.getElementById('joinForm').hidden=false;
+      return;
+    }
+    const {data:members,error:membersError}=await supabase.from('couple_members')
+      .select('user_id,role').eq('couple_id',membership.couple_id);
+    if(membersError){authMessage('Tidak dapat memeriksa pasangan: '+membersError.message,true);return}
+    if((members||[]).length>=2){
+      await activatePair(membership.couple_id,membership.role,members);
+      return;
+    }
+    currentCoupleId=membership.couple_id;activeRole=membership.role;
+    document.getElementById('pairStatus').textContent='Kamu terdaftar sebagai Partner '+membership.role+'. Ruang ini masih menunggu satu akun pasangan. Bagikan kode undangan yang dibuat di bawah. Kode hanya berlaku 30 menit dan hanya dapat digunakan sekali.';
+    document.getElementById('createPairBtn').textContent='Buat kode undangan';
+    document.getElementById('createPairBtn').hidden=membership.role!=='A';
+    if(!pairingChannel){
+      pairingChannel=supabase.channel('together-pair-'+membership.couple_id)
+        .on('postgres_changes',{event:'INSERT',schema:'public',table:'couple_members',filter:'couple_id=eq.'+membership.couple_id},()=>refreshPairStatus(currentUser))
+        .subscribe();
+    }
+  }
+  async function createOrInvite(){
+    if(!currentUser)return;
+    authBusy(true);authMessage('Menyiapkan ruang dan kode undangan...');
+    try{
+      const {data,error}=await supabase.rpc(currentCoupleId?'create_pairing_invite':'create_couple_with_invite');
+      if(error)throw error;
+      const result=Array.isArray(data)?data[0]:data;
+      if(!result?.invite_code)throw new Error('Supabase tidak mengembalikan kode undangan.');
+      if(result.couple_id)currentCoupleId=result.couple_id;
+      displayInvite(result.invite_code,result.expires_at);
+      await refreshPairStatus(currentUser);
+      displayInvite(result.invite_code,result.expires_at);
+      authMessage('Kode undangan berhasil dibuat. Kirim kode ini hanya kepada pasanganmu.');
+    }catch(error){authMessage(error.message||'Tidak dapat membuat kode undangan.',true)}
+    finally{authBusy(false)}
+  }
+  async function joinWithCode(event){
+    event.preventDefault();
+    const code=document.getElementById('joinCode').value.trim().toUpperCase();
+    if(!code)return authMessage('Masukkan kode undangan terlebih dahulu.',true);
+    const button=event.submitter||document.querySelector('#joinForm button[type="submit"]');
+    if(button)button.disabled=true;
+    authMessage('Memeriksa dan menggunakan kode undangan...');
+    const {data,error}=await supabase.rpc('accept_pairing_invite',{p_code:code});
+    if(error){authMessage(error.message,true);if(button)button.disabled=false;return}
+    document.getElementById('joinCode').value='';
+    authMessage('Berhasil terhubung. Membuka ruang bersama...');
+    await refreshPairStatus(currentUser);
+    if(button)button.disabled=false;
+  }
+  async function bootstrapAuth(){
+    const {data,error}=await supabase.auth.getSession();
+    if(error){showGate('Tidak dapat memulihkan sesi: '+error.message);return}
+    if(data.session?.user){await refreshPairStatus(data.session.user)}
+    else showGate();
+  }
+  authForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const email=document.getElementById('authEmail').value.trim();
+    const password=document.getElementById('authPassword').value;
+    authBusy(true);authMessage(authMode==='signup'?'Membuat akun...':'Memeriksa akun...');
+    try{
+      if(authMode==='signup'){
+        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.href}});
+        if(error)throw error;
+        if(data.session?.user)await refreshPairStatus(data.session.user);
+        else authMessage('Akun berhasil dibuat. Buka email untuk konfirmasi, lalu kembali ke Together dan sign in.');
+      }else{
+        const {data,error}=await supabase.auth.signInWithPassword({email,password});
+        if(error)throw error;
+        await refreshPairStatus(data.user);
+      }
+    }catch(error){authMessage(error.message||'Autentikasi gagal.',true)}
+    finally{authBusy(false)}
+  });
+  document.getElementById('authModeToggle').addEventListener('click',()=>setAuthMode(authMode==='signin'?'signup':'signin'));
+  document.getElementById('createPairBtn').addEventListener('click',createOrInvite);
+  document.getElementById('joinForm').addEventListener('submit',joinWithCode);
+  document.getElementById('copyInviteBtn').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(lastInviteCode);authMessage('Kode undangan disalin.')}
+    catch{authMessage('Salin kode undangan secara manual.')}
+  });
+  async function signOut(){
+    if(watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null}
+    await supabase.auth.signOut();
+    showGate('Kamu sudah keluar dari akun.');
+  }
+  document.getElementById('logoutBtn').addEventListener('click',signOut);
+  document.getElementById('gateSignOutBtn').addEventListener('click',signOut);
+  supabase.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_OUT'){showGate('Kamu sudah keluar dari akun.');return}
+    if(event==='SIGNED_IN'&&session?.user&&!currentCoupleId){
+      setTimeout(()=>refreshPairStatus(session.user),0);
+    }
+  });
+
   const items=[['meal','Sudah makan?','Jaga energi dan jangan lupa makan.'],['prayer','Sudah ibadah?','Luangkan waktu untuk hal yang bermakna.'],['water','Minum air putih','Jangan lupa menjaga tubuh.'],['rest','Istirahat cukup','Berikan dirimu waktu untuk beristirahat.']];
   function checks(){state.checkins[todayKey()]=state.checkins[todayKey()]||{};return state.checkins[todayKey()]}
   function total(){return (state.goal.entries||[]).reduce((s,x)=>s+Number(x.amount||0),0)}
@@ -155,7 +407,7 @@
   function hexMix(h){try{const v=h.replace('#','');const r=parseInt(v.slice(0,2),16),g=parseInt(v.slice(2,4),16),b=parseInt(v.slice(4,6),16);return 'rgba('+r+','+g+','+b+',.13)'}catch{return '#f2e8e5'}}
   function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'})}
   document.addEventListener('click',e=>{const n=e.target.closest('[data-page],[data-go]');if(n){go(n.dataset.page||n.dataset.go);return}const c=e.target.closest('[data-check]');if(c){const id=c.dataset.check;checks()[id]=!checks()[id];save();return}const m=e.target.closest('[data-mood]');if(m){state.moods[todayKey()]=m.dataset.mood;save();return}const ch=e.target.closest('[data-choice]');if(ch){state.choices[todayKey()]=ch.dataset.choice;document.getElementById('choiceResult').textContent='Jawabanmu: '+ch.dataset.choice+'. Ajak pasangan memilih juga dan bandingkan jawabannya.';return}});
-  document.getElementById('saveAnswer').addEventListener('click',()=>{const input=document.getElementById('answerInput');if(!input.value.trim())return toast('Tulis jawabanmu terlebih dahulu.');state.answers[todayKey()]=state.answers[todayKey()]||{};const by=document.getElementById('depositBy').value;state.answers[todayKey()][by]=input.value.trim();input.value='';save();toast('Jawaban tersimpan di perangkat ini.')});
+  document.getElementById('saveAnswer').addEventListener('click',()=>{const input=document.getElementById('answerInput');if(!input.value.trim())return toast('Tulis jawabanmu terlebih dahulu.');state.answers[todayKey()]=state.answers[todayKey()]||{};const by=activeRole;state.answers[todayKey()][by]=input.value.trim();input.value='';save();toast('Jawaban tersimpan di perangkat ini.')});
   document.getElementById('saveKind').addEventListener('click',()=>{const v=document.getElementById('kindNote').value.trim();if(!v)return toast('Tulis pesan kecil terlebih dahulu.');state.kindNotes.push({text:v,date:todayKey()});document.getElementById('kindNote').value='';save();toast('Little note saved.')});
   document.getElementById('depositBy').addEventListener('change',e=>{});
   document.getElementById('depositForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number(document.getElementById('depositAmount').value);if(!Number.isFinite(amount)||amount<=0)return toast('Masukkan nominal yang benar.');state.goal.entries.push({amount,by:document.getElementById('depositBy').value,note:document.getElementById('depositNote').value.trim(),date:new Date().toISOString()});e.target.reset();save();toast('Kontribusi berhasil dicatat.')});
@@ -167,9 +419,8 @@
   document.getElementById('darkMode').addEventListener('change',e=>{state.dark=e.target.checked;save()});
   document.getElementById('locationBtn').addEventListener('click',()=>{if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;document.getElementById('locationBtn').textContent='Share location';document.getElementById('locationStatus').textContent='Location sharing is off';document.getElementById('locationDot').classList.remove('on');return}if(!navigator.geolocation)return toast('Browser ini tidak mendukung geolocation.');document.getElementById('locationStatus').textContent='Meminta izin lokasi...';watchId=navigator.geolocation.watchPosition(pos=>{const lat=pos.coords.latitude.toFixed(5),lng=pos.coords.longitude.toFixed(5);document.getElementById('locationBtn').textContent='Stop sharing';document.getElementById('locationStatus').textContent='Location is being shared on this device';document.getElementById('locationDot').classList.add('on');const box=document.getElementById('locationDetails');box.style.display='block';box.innerHTML='Koordinat: '+lat+', '+lng+' · akurasi ±'+Math.round(pos.coords.accuracy)+' m<br><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lng+'#map=16/'+lat+'/'+lng+'">Open map ↗</a>'},err=>{watchId=null;document.getElementById('locationStatus').textContent=err.message||'Location unavailable';document.getElementById('locationDot').classList.remove('on');toast('Lokasi tidak dapat diakses. Periksa izin browser.')},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})});
   document.getElementById('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='together-demo-backup.json';a.click();URL.revokeObjectURL(url)});
-  document.getElementById('resetData').addEventListener('click',()=>{if(confirm('Hapus seluruh data demo pada browser ini?')){localStorage.removeItem(KEY);state=defaults();save();toast('Demo data reset.')}});
-  document.getElementById('memoryDate').value=todayKey();
-  render();
+  document.getElementById('resetData').addEventListener('click',()=>{if(confirm('Hapus dan reset seluruh data bersama untuk kedua pasangan? Tindakan ini memengaruhi kedua perangkat.')){state=defaults();save();toast('Data bersama berhasil direset.')}});
+  bootstrapAuth();
   if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
 </script>
