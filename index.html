@@ -361,7 +361,7 @@
     authBusy(true);authMessage(authMode==='signup'?'Membuat akun...':'Memeriksa akun...');
     try{
       if(authMode==='signup'){
-        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.href}});
+        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:(window.location.origin+window.location.pathname)}});
         if(error)throw error;
         if(data.session?.user)await refreshPairStatus(data.session.user);
         else authMessage('Akun berhasil dibuat. Buka email untuk konfirmasi, lalu kembali ke Together dan sign in.');
