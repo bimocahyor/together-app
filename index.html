@@ -387,12 +387,6 @@
   }
   document.getElementById('logoutBtn').addEventListener('click',signOut);
   document.getElementById('gateSignOutBtn').addEventListener('click',signOut);
-  supabase.auth.onAuthStateChange((event,session)=>{
-    if(event==='SIGNED_OUT'){showGate('Kamu sudah keluar dari akun.');return}
-    if(event==='SIGNED_IN'&&session?.user&&!currentCoupleId){
-      setTimeout(()=>refreshPairStatus(session.user),0);
-    }
-  });
 
   const items=[['meal','Sudah makan?','Jaga energi dan jangan lupa makan.'],['prayer','Sudah ibadah?','Luangkan waktu untuk hal yang bermakna.'],['water','Minum air putih','Jangan lupa menjaga tubuh.'],['rest','Istirahat cukup','Berikan dirimu waktu untuk beristirahat.']];
   function checks(){state.checkins[todayKey()]=state.checkins[todayKey()]||{};return state.checkins[todayKey()]}
