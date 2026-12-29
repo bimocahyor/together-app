@@ -1,30 +1,29 @@
 # Together — A little space for us
 
-Together is a responsive couple companion web app/PWA. It is designed for two consenting people to share daily check-ins, conversations, memories, goals and a transparent savings ledger.
+Together is a responsive couple companion website and installable PWA. This first GitHub version is a **frontend demo**.
 
-## MVP package
+## Included in v0.1
 
-The full source project is available in [Together-Couple-App-MVP.zip](./Together-Couple-App-MVP.zip). It contains the app files, PWA assets, Supabase schema and deployment documentation.
+- Responsive dashboard and mobile navigation.
+- Daily check-in and mood picker.
+- Daily Deep Talk and simple chemistry games.
+- Shared-goal savings ledger with contribution history.
+- Memories journal.
+- Personal theme colors and dark appearance.
+- Consent-based foreground geolocation.
+- Local data backup/export and offline shell.
 
-## Deploy to GitHub Pages
+## Publish with GitHub Pages
 
-This repository includes a GitHub Actions workflow. It extracts the source archive and deploys the static app to GitHub Pages whenever `main` is updated.
+1. Open **Settings → Pages** in this repository.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. The workflow publishes the root static site after each push to `main`.
+4. Open `https://bimocahyor.github.io/together-app/` after the first successful deployment.
 
-1. Open **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Pushes to `main` will trigger the workflow.
-4. The site will be available at `https://bimocahyor.github.io/together-app/` after the first successful deployment.
+## Important scope and privacy notes
 
-## Demo and online mode
+This version stores demo data in the current browser using localStorage. Partner A/B selectors are represented in forms, but this is **not** cross-device synchronization or an online account system.
 
-- Demo mode stores data in the current browser only. Switching Partner A/B is a local demonstration, not cross-device sync.
-- Online mode requires a Supabase project. Run `together-app/supabase/schema.sql` in its SQL Editor, then set the public Project URL and anon/publishable key in `config.js` before deploying.
-- Never put a Supabase `service_role` key in frontend code or this repository.
+The location control requires explicit browser permission and only runs while the page is active. It is not 24-hour background tracking. The savings ledger is a manual record only; the app does not receive, hold, or transfer money. QRIS, e-wallet payouts, online auth, pairing, realtime sync, cloud media and push notifications are not activated.
 
-## Important limitations
-
-- Web geolocation is permission-based and is not guaranteed to run continuously in the background. Reliable background location requires a native mobile app and explicit OS permissions.
-- The savings feature is a manual shared ledger, not a bank account or stored-value wallet. QRIS and withdrawals are not implemented.
-- The free hosting/backend tiers have usage limits and no paid-service SLA.
-
-See the packaged README for setup and feature details.
+Never commit service-role keys or private credentials. The next integration step is to configure a Supabase Free project, add its SQL schema and public anon/publishable key, then test with two separate accounts and devices.
