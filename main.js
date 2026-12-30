@@ -148,10 +148,12 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
       const status=await window.TogetherNative.TogetherLocation.getStatus();
       if(status?.lastUploadStatus>=200&&status.lastUploadStatus<300){
         document.getElementById('locationStatus').textContent='GPS aktif dan koordinat berhasil dikirim ke Supabase.';
-      }else if(status?.lastUploadStatus>=400){
-        document.getElementById('locationStatus').textContent='Layanan GPS berjalan, tetapi Supabase menolak koordinat ('+status.lastUploadStatus+'). '+(status.lastUploadError||'');
+      }else if(status?.lastUploadStatus!==0){
+        document.getElementById('locationStatus').textContent='Pengiriman lokasi gagal (kode '+status.lastUploadStatus+'): '+(status.lastUploadError||'Periksa sesi Supabase.');
+      }else if(status?.lastFixAt){
+        document.getElementById('locationStatus').textContent='Koordinat GPS sudah diperoleh. Memeriksa penyimpanan server...';
       }else{
-        document.getElementById('locationStatus').textContent='Layanan Android berjalan. Menunggu titik GPS pertama dan konfirmasi pengiriman...';
+        document.getElementById('locationStatus').textContent='Layanan Android berjalan, tetapi belum memperoleh koordinat GPS.';
       }
       startNativeStatusMonitor();
       renderLiveLocations();
@@ -170,14 +172,19 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
         document.getElementById('locationStatus').textContent='Layanan Android berhenti. Tekan aktifkan untuk mencoba lagi.';
       }else if(status.lastUploadStatus>=200&&status.lastUploadStatus<300){
         document.getElementById('locationStatus').textContent='GPS aktif · koordinat berhasil dikirim ke server.';
-      }else if(status.lastUploadStatus>=400){
-        document.getElementById('locationStatus').textContent='GPS aktif, tetapi server menolak koordinat ('+status.lastUploadStatus+'). '+(status.lastUploadError||'');
+      }else if(status.lastUploadStatus!==0){
+        document.getElementById('locationStatus').textContent='GPS ditemukan, tetapi pengiriman gagal (kode '+status.lastUploadStatus+'): '+(status.lastUploadError||'Periksa sesi dan izin Supabase.');
       }else if(!status.lastFixAt){
-        document.getElementById('locationStatus').textContent='Layanan berjalan · menunggu sinyal GPS pertama. Pastikan lokasi perangkat aktif.';
+        document.getElementById('locationStatus').textContent='Layanan berjalan, tetapi Android belum memberikan koordinat GPS. Aktifkan Lokasi presisi dan coba di area terbuka.';
       }else{
-        document.getElementById('locationStatus').textContent='Titik GPS ditemukan · menunggu konfirmasi pengiriman ke server.';
+        document.getElementById('locationStatus').textContent='Koordinat ditemukan ('+(status.lastProvider||'GPS')+', akurasi '+(status.lastAccuracy>=0?Math.round(status.lastAccuracy)+' m':'—')+'). Menunggu konfirmasi server.';
       }
-      if(status?.lastFixAt)refreshLiveLocations();
+      if(status?.lastFixAt){
+        await refreshLiveLocations();
+        if(status.lastUploadStatus>=200&&status.lastUploadStatus<300&&!liveLocations[activeRole]){
+          document.getElementById('locationStatus').textContent='Server menerima pengiriman, tetapi titik belum terbaca. Periksa RLS/tabel couple_locations di Supabase.';
+        }
+      }
     }catch(error){console.warn('Native location status unavailable',error)}
   }
   function startNativeStatusMonitor(){
