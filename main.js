@@ -13,7 +13,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
   );
   let currentUser=null,currentCoupleId=null,activeRole=null,realtimeChannel=null,pairingChannel=null,syncTimer=null,authMode='signin',lastInviteCode='';
   let locationChannel=null,locationPollTimer=null,locationHeartbeatTimer=null,watchId=null,liveMap=null,liveMarkers={},liveLocations={A:null,B:null},lastLocalFix=null,lastLocationWriteAt=0,locationWriteChain=Promise.resolve(),locationSchemaWarned=false;
-  let locationResumeAttempted=false,nativeTrackingActive=false;
+  let locationResumeAttempted=false,nativeTrackingActive=false,nativeStatusTimer=null;
   const questions=[
     'Hal sederhana apa yang akhir-akhir ini membuatmu merasa disayangi?',
     'Apa satu impian yang ingin sekali kita wujudkan bersama?',
@@ -32,14 +32,24 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
   function mergeState(value){const base=defaults(),incoming=value&&typeof value==='object'?value:{};return {...base,...incoming,names:{...base.names,...(incoming.names||{})},goal:{...base.goal,...(incoming.goal||{}),entries:Array.isArray(incoming.goal?.entries)?incoming.goal.entries:[]}}}
   function pairCacheKey(){return currentCoupleId?'together_pair_'+currentCoupleId:null}
   function cachePairState(){const key=pairCacheKey();if(key)localStorage.setItem(key,JSON.stringify(state))}
+  let cloudSyncChain=Promise.resolve();
   async function syncToCloud(){
     if(!currentCoupleId||!currentUser)return;
-    const {error}=await supabase.from('couple_data').upsert({
-      couple_id:currentCoupleId,payload:state,updated_at:new Date().toISOString(),updated_by:currentUser.id
-    },{onConflict:'couple_id'});
-    if(error)toast('Perubahan belum tersinkron: '+error.message);
+    const coupleId=currentCoupleId;
+    const snapshot=JSON.parse(JSON.stringify(state));
+    cloudSyncChain=cloudSyncChain.then(async()=>{
+      if(coupleId!==currentCoupleId||!currentUser)return;
+      const {error}=await supabase.rpc('merge_couple_data',{p_payload:snapshot});
+      if(error){
+        console.error('Together cloud sync failed:',error);
+        toast('Sinkronisasi gagal: '+error.message);
+        return;
+      }
+      cachePairState();
+    }).catch(error=>{console.error(error);toast('Sinkronisasi tertunda. Periksa koneksi internet.')});
+    return cloudSyncChain;
   }
-  function save(){cachePairState();render();if(currentCoupleId){clearTimeout(syncTimer);syncTimer=setTimeout(syncToCloud,350)}}
+  function save(){cachePairState();render();if(currentCoupleId){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncToCloud(),250)}}
   function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function money(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0)}
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -70,7 +80,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
         }
         if(tracking?.running){
           if(saved?.accessToken&&saved?.refreshToken)await supabase.auth.setSession({access_token:saved.accessToken,refresh_token:saved.refreshToken});
-          nativeTrackingActive=true;renderLiveLocations();
+          nativeTrackingActive=true;renderLiveLocations();startNativeStatusMonitor();
           const sessionResult=await supabase.auth.getSession();
           if(sessionResult.data?.session)await syncNativeCredentials(sessionResult.data.session);
           document.getElementById('locationStatus').textContent='Layanan lokasi Android tetap aktif di latar belakang.';
@@ -135,12 +145,45 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
       nativeTrackingActive=true;
       try{const key=nativeLocationPreferenceKey();if(key)localStorage.setItem(key,'1')}catch(error){}
       setLocationPreference(true);
-      document.getElementById('locationStatus').textContent='Layanan lokasi Android aktif. Tetap berjalan saat layar aplikasi ditutup.';
+      const status=await window.TogetherNative.TogetherLocation.getStatus();
+      if(status?.lastUploadStatus>=200&&status.lastUploadStatus<300){
+        document.getElementById('locationStatus').textContent='GPS aktif dan koordinat berhasil dikirim ke Supabase.';
+      }else if(status?.lastUploadStatus>=400){
+        document.getElementById('locationStatus').textContent='Layanan GPS berjalan, tetapi Supabase menolak koordinat ('+status.lastUploadStatus+'). '+(status.lastUploadError||'');
+      }else{
+        document.getElementById('locationStatus').textContent='Layanan Android berjalan. Menunggu titik GPS pertama dan konfirmasi pengiriman...';
+      }
+      startNativeStatusMonitor();
       renderLiveLocations();
-      if(!isResume)toast('Lokasi aktif. Notifikasi Together akan terlihat selama berbagi.');
+      if(!isResume)toast('Permintaan lokasi diterima. Menunggu GPS dan konfirmasi server.');
       return true;
     }catch(error){nativeTrackingActive=false;document.getElementById('locationStatus').textContent=error?.message||'Gagal memulai layanan lokasi Android.';toast(error?.message||'Gagal memulai layanan lokasi Android.');return false;}
     finally{if(button)button.disabled=!currentCoupleId;renderLiveLocations();}
+  }
+  async function refreshNativeLocationStatus(){
+    if(!isAndroidNative()||!nativeTrackingActive||!currentCoupleId)return;
+    try{
+      const status=await window.TogetherNative.TogetherLocation.getStatus();
+      if(!status?.running){
+        nativeTrackingActive=false;
+        if(nativeStatusTimer){clearInterval(nativeStatusTimer);nativeStatusTimer=null}
+        document.getElementById('locationStatus').textContent='Layanan Android berhenti. Tekan aktifkan untuk mencoba lagi.';
+      }else if(status.lastUploadStatus>=200&&status.lastUploadStatus<300){
+        document.getElementById('locationStatus').textContent='GPS aktif · koordinat berhasil dikirim ke server.';
+      }else if(status.lastUploadStatus>=400){
+        document.getElementById('locationStatus').textContent='GPS aktif, tetapi server menolak koordinat ('+status.lastUploadStatus+'). '+(status.lastUploadError||'');
+      }else if(!status.lastFixAt){
+        document.getElementById('locationStatus').textContent='Layanan berjalan · menunggu sinyal GPS pertama. Pastikan lokasi perangkat aktif.';
+      }else{
+        document.getElementById('locationStatus').textContent='Titik GPS ditemukan · menunggu konfirmasi pengiriman ke server.';
+      }
+      if(status?.lastFixAt)refreshLiveLocations();
+    }catch(error){console.warn('Native location status unavailable',error)}
+  }
+  function startNativeStatusMonitor(){
+    if(nativeStatusTimer)clearInterval(nativeStatusTimer);
+    refreshNativeLocationStatus();
+    nativeStatusTimer=setInterval(refreshNativeLocationStatus,8000);
   }
   function locationRecordIsLive(row){
     if(!row||!row.is_sharing||!row.updated_at)return false;
@@ -342,7 +385,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     if(clearPreference)setLocationPreference(false);
     if(isAndroidNative()&&nativeWasRequested){
       try{await window.TogetherNative.TogetherLocation.stopTracking()}catch(error){toast('Tidak dapat menghentikan layanan lokasi: '+(error.message||''));}
-      nativeTrackingActive=false;renderLiveLocations();
+      nativeTrackingActive=false;if(nativeStatusTimer){clearInterval(nativeStatusTimer);nativeStatusTimer=null}renderLiveLocations();
       if(!silent)toast('Berbagi lokasi Android telah dimatikan.');
       return;
     }
@@ -476,11 +519,17 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     render();
     if(realtimeChannel)supabase.removeChannel(realtimeChannel);
     realtimeChannel=supabase.channel('together-data-'+coupleId)
-      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'couple_data',filter:'couple_id=eq.'+coupleId},payload=>{
-        if(payload.new?.updated_by===currentUser?.id)return;
-        if(payload.new?.payload){state=mergeState(payload.new.payload);cachePairState();render();toast('Data pasangan tersinkron.')}
+      .on('postgres_changes',{event:'*',schema:'public',table:'couple_data',filter:'couple_id=eq.'+coupleId},payload=>{
+        if(payload.eventType==='DELETE'||payload.new?.updated_by===currentUser?.id)return;
+        if(payload.new?.payload){
+          state=mergeState(payload.new.payload);
+          cachePairState();render();
+          document.dispatchEvent(new CustomEvent('together:partner-update',{detail:{event:'shared-data'}}));
+          toast('Data pasangan tersinkron 💗');
+        }
       }).subscribe(status=>{
-        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Realtime belum aktif. Periksa Realtime di Supabase.');
+        if(status==='SUBSCRIBED')console.info('Together shared-data realtime connected.');
+        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Realtime belum tersambung. Sinkronisasi otomatis akan mencoba kembali.');
       });
     locationResumeAttempted=false;
     startLocationSync(coupleId);
@@ -612,17 +661,41 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
   function checks(){state.checkins[todayKey()]=state.checkins[todayKey()]||{};return state.checkins[todayKey()]}
   function total(){return (state.goal.entries||[]).reduce((s,x)=>s+Number(x.amount||0),0)}
   function renderChecks(target){const c=checks();document.getElementById(target).innerHTML=items.map(([id,name,hint])=>'<div class="check-row" data-check="'+id+'"><button class="checkmark '+(c[id]?'done':'')+'" data-check="'+id+'" aria-label="Toggle '+name+'">'+(c[id]?'✓':'')+'</button><div><div class="check-name">'+name+'</div><div class="check-hint">'+hint+'</div></div><span class="push muted" style="font-size:9px">'+(c[id]?'Done':'Today')+'</span></div>').join('')}
-  function renderMoods(){const m=state.moods[todayKey()];document.querySelectorAll('.mood').forEach(b=>b.classList.toggle('selected',b.dataset.mood===m));document.getElementById('moodDate').textContent=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short'})}
+  const moodLabels={happy:['☺','Bahagia'],calm:['☁','Tenang'],tired:['☾','Lelah'],sad:['☹','Sedih'],stressed:['〰','Terbebani']};
+  function todayMoods(){
+    const raw=state.moods[todayKey()];
+    if(typeof raw==='string')return {[activeRole||'A']:raw};
+    return raw&&typeof raw==='object'?raw:{};
+  }
+  function renderMoods(){
+    const moods=todayMoods(),mine=moods[activeRole],partnerRole=activeRole==='A'?'B':'A',partner=moods[partnerRole];
+    document.querySelectorAll('.mood').forEach(b=>b.classList.toggle('selected',b.dataset.mood===mine));
+    document.getElementById('moodDate').textContent=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+    const panel=document.getElementById('partnerMood');
+    if(panel)panel.innerHTML=partner
+      ? '<div class="partner-mood-card"><span class="partner-mood-emoji">'+(moodLabels[partner]?.[0]||'♡')+'</span><div><small>MOOD '+esc(state.names[partnerRole]||('Partner '+partnerRole))+'</small><strong>'+(moodLabels[partner]?.[1]||esc(partner))+'</strong><span>Terakhir diperbarui hari ini</span></div><span class="mood-heart">♥</span></div>'
+      : '<div class="partner-mood-empty">Mood pasangan belum dibagikan hari ini. Beri ruang, tanyakan kabarnya dengan lembut. ♡</div>';
+  }
+  function renderKindNotes(){
+    const panel=document.getElementById('kindNotesList');
+    if(!panel)return;
+    const notes=Array.isArray(state.kindNotes)?state.kindNotes:[];
+    panel.innerHTML=notes.length?notes.slice().reverse().slice(0,12).map(note=>{
+      const author=note.by||'A';
+      const date=note.date?new Date(note.date+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'}):'Baru saja';
+      return '<article class="kind-note-item"><span class="kind-note-heart">♡</span><div><p>'+esc(note.text||'')+'</p><small>'+esc(state.names[author]||('Partner '+author))+' · '+esc(date)+'</small></div></article>';
+    }).join(''):'<div class="partner-mood-empty">Belum ada pesan kecil. Tinggalkan satu kalimat hangat untuk pasanganmu. ♡</div>';
+  }
   function renderAnswers(){const a=state.answers[todayKey()]||{};document.getElementById('answers').innerHTML=['A','B'].map(k=>a[k]?'<div class="answer-card"><strong>'+esc(state.names[k])+' · TODAY</strong><p>'+esc(a[k])+'</p></div>':'').join('')}
   function renderSavings(){const sum=total(),goal=state.goal;const pct=goal.target?Math.min(100,sum/goal.target*100):0;document.getElementById('goalNameTop').textContent=(goal.name||'OUR GOAL').toUpperCase();document.getElementById('savingTotal').textContent=money(sum);document.getElementById('goalProgressText').textContent=money(sum)+' terkumpul';document.getElementById('goalPercent').textContent=pct.toFixed(1)+'%';document.getElementById('goalProgressBar').style.width=pct+'%';document.getElementById('statSaving').textContent=money(sum);document.getElementById('transactions').innerHTML=goal.entries.length?goal.entries.slice().reverse().slice(0,7).map(x=>'<div class="transaction"><div class="transaction-icon">＋</div><div><strong>'+esc(x.note||'Kontribusi tabungan')+'</strong><small>'+esc(state.names[x.by]||x.by)+' · '+new Date(x.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+'</small></div><div class="money">+'+money(x.amount)+'</div></div>').join(''):'<div class="empty"><b>Belum ada kontribusi</b>Catat setoran pertama kalian di sini.</div>'}
   function renderMemories(){const arr=state.memories||[];document.getElementById('memoryCount').textContent=arr.length+' moments';document.getElementById('statMemories').textContent=arr.length;document.getElementById('memoryList').innerHTML=arr.length?arr.slice().reverse().map(x=>{const d=new Date(x.date+'T00:00:00');return '<div class="memory"><div class="memory-date"><b>'+d.getDate()+'</b><small>'+d.toLocaleDateString('id-ID',{month:'short'})+'</small></div><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.body||'')+'</p><small class="muted" style="font-size:9px">Saved by '+esc(state.names[x.by]||x.by)+'</small></div></div>'}).join(''):'<div class="empty"><b>Your story starts here.</b>Simpan momen pertama yang ingin kalian ingat.</div>'}
   function render(){document.documentElement.style.setProperty('--accent',state.theme||'#a47e78');document.documentElement.style.setProperty('--accent-soft',hexMix(state.theme||'#a47e78'));document.body.classList.toggle('dark',!!state.dark);if(state.dark){document.documentElement.style.setProperty('--bg','#222321');document.documentElement.style.setProperty('--surface','#2c2d2a');document.documentElement.style.setProperty('--surface2','#383936');document.documentElement.style.setProperty('--ink','#f1eee8');document.documentElement.style.setProperty('--muted','#aaa79f');document.documentElement.style.setProperty('--line','#41423e')}else{document.documentElement.style.setProperty('--bg','#f7f5f1');document.documentElement.style.setProperty('--surface','#fff');document.documentElement.style.setProperty('--surface2','#f2efea');document.documentElement.style.setProperty('--ink','#282724');document.documentElement.style.setProperty('--muted','#88847d');document.documentElement.style.setProperty('--line','#e9e5de')}
-    const d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('avatarA').textContent=(state.names.A||'A').slice(0,1).toUpperCase();document.getElementById('avatarB').textContent=(state.names.B||'B').slice(0,1).toUpperCase();document.getElementById('daysTogether').textContent=state.relationshipDate?Math.max(0,Math.floor((Date.now()-new Date(state.relationshipDate+'T00:00:00').getTime())/86400000)):'♡';document.getElementById('heroTitle').textContent=(state.names.A||'You')+' & '+(state.names.B||'Partner');document.getElementById('heroSubtitle').textContent='Another day to make something beautiful together.';document.getElementById('homeQuestion').textContent=currentQ();document.getElementById('dailyQuestion').textContent=currentQ();document.getElementById('statCheckin').textContent=Object.values(checks()).filter(Boolean).length+'/4';renderChecks('checkList');renderChecks('homeChecks');renderMoods();renderAnswers();renderSavings();renderMemories();document.getElementById('profileForm').elements.nameA.value=state.names.A||'';document.getElementById('profileForm').elements.nameB.value=state.names.B||'';document.getElementById('relationshipDate').value=state.relationshipDate||'';document.getElementById('customColor').value=state.theme||'#a47e78';document.getElementById('darkMode').checked=!!state.dark;document.getElementById('themes').querySelectorAll('.swatch').forEach(b=>b.classList.toggle('selected',b.dataset.color.toLowerCase()===(state.theme||'').toLowerCase()));renderLiveLocations();}
+    const d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('avatarA').textContent=(state.names.A||'A').slice(0,1).toUpperCase();document.getElementById('avatarB').textContent=(state.names.B||'B').slice(0,1).toUpperCase();document.getElementById('daysTogether').textContent=state.relationshipDate?Math.max(0,Math.floor((Date.now()-new Date(state.relationshipDate+'T00:00:00').getTime())/86400000)):'♡';document.getElementById('heroTitle').textContent=(state.names.A||'You')+' & '+(state.names.B||'Partner');document.getElementById('heroSubtitle').textContent='Another day to make something beautiful together.';document.getElementById('homeQuestion').textContent=currentQ();document.getElementById('dailyQuestion').textContent=currentQ();document.getElementById('statCheckin').textContent=Object.values(checks()).filter(Boolean).length+'/4';renderChecks('checkList');renderChecks('homeChecks');renderMoods();renderKindNotes();renderAnswers();renderSavings();renderMemories();document.getElementById('profileForm').elements.nameA.value=state.names.A||'';document.getElementById('profileForm').elements.nameB.value=state.names.B||'';document.getElementById('relationshipDate').value=state.relationshipDate||'';document.getElementById('customColor').value=state.theme||'#a47e78';document.getElementById('darkMode').checked=!!state.dark;document.getElementById('themes').querySelectorAll('.swatch').forEach(b=>b.classList.toggle('selected',b.dataset.color.toLowerCase()===(state.theme||'').toLowerCase()));renderLiveLocations();}
   function hexMix(h){try{const v=h.replace('#','');const r=parseInt(v.slice(0,2),16),g=parseInt(v.slice(2,4),16),b=parseInt(v.slice(4,6),16);return 'rgba('+r+','+g+','+b+',.13)'}catch{return '#f2e8e5'}}
   function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});if(page==='together')setTimeout(()=>{ensureLiveMap();if(liveMap)liveMap.invalidateSize();renderLiveLocations()},180)}
-  document.addEventListener('click',e=>{const n=e.target.closest('[data-page],[data-go]');if(n){go(n.dataset.page||n.dataset.go);return}const c=e.target.closest('[data-check]');if(c){const id=c.dataset.check;checks()[id]=!checks()[id];save();return}const m=e.target.closest('[data-mood]');if(m){state.moods[todayKey()]=m.dataset.mood;save();return}const ch=e.target.closest('[data-choice]');if(ch){state.choices[todayKey()]=ch.dataset.choice;document.getElementById('choiceResult').textContent='Jawabanmu: '+ch.dataset.choice+'. Ajak pasangan memilih juga dan bandingkan jawabannya.';return}});
+  document.addEventListener('click',e=>{const n=e.target.closest('[data-page],[data-go]');if(n){go(n.dataset.page||n.dataset.go);return}const c=e.target.closest('[data-check]');if(c){const id=c.dataset.check;checks()[id]=!checks()[id];save();return}const m=e.target.closest('[data-mood]');if(m){const day=todayMoods();day[activeRole||'A']=m.dataset.mood;state.moods[todayKey()]=day;save();toast('Mood kamu sudah dibagikan ke pasangan ♡');return}const ch=e.target.closest('[data-choice]');if(ch){state.choices[todayKey()]=ch.dataset.choice;document.getElementById('choiceResult').textContent='Jawabanmu: '+ch.dataset.choice+'. Ajak pasangan memilih juga dan bandingkan jawabannya.';return}});
   document.getElementById('saveAnswer').addEventListener('click',()=>{const input=document.getElementById('answerInput');if(!input.value.trim())return toast('Tulis jawabanmu terlebih dahulu.');state.answers[todayKey()]=state.answers[todayKey()]||{};const by=activeRole;state.answers[todayKey()][by]=input.value.trim();input.value='';save();toast('Jawaban tersimpan di perangkat ini.')});
-  document.getElementById('saveKind').addEventListener('click',()=>{const v=document.getElementById('kindNote').value.trim();if(!v)return toast('Tulis pesan kecil terlebih dahulu.');state.kindNotes.push({text:v,date:todayKey()});document.getElementById('kindNote').value='';save();toast('Little note saved.')});
+  document.getElementById('saveKind').addEventListener('click',()=>{const v=document.getElementById('kindNote').value.trim();if(!v)return toast('Tulis pesan kecil terlebih dahulu.');state.kindNotes.push({id:(globalThis.crypto?.randomUUID?.()||('note-'+Date.now()+'-'+Math.random().toString(16).slice(2))),text:v,date:todayKey(),by:activeRole||'A'});document.getElementById('kindNote').value='';save();toast('Pesan kecil terkirim ke pasangan ♡')});
   document.getElementById('depositBy').addEventListener('change',e=>{});
   document.getElementById('depositForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number(document.getElementById('depositAmount').value);if(!Number.isFinite(amount)||amount<=0)return toast('Masukkan nominal yang benar.');state.goal.entries.push({amount,by:document.getElementById('depositBy').value,note:document.getElementById('depositNote').value.trim(),date:new Date().toISOString()});e.target.reset();save();toast('Kontribusi berhasil dicatat.')});
   document.getElementById('goalForm').addEventListener('submit',e=>{e.preventDefault();const name=document.getElementById('goalName').value.trim(),target=Number(document.getElementById('goalTarget').value);if(!name||target<=0)return toast('Lengkapi nama dan target.');state.goal.name=name;state.goal.target=target;e.target.reset();save();toast('Target bersama diperbarui.')});
