@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 const TogetherLocation = registerPlugin('TogetherLocation');
@@ -107,7 +107,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     }
   }
 
-  function isAndroidNative(){return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android'&&window.TogetherNative?.TogetherLocation)}
+  function isAndroidNative(){return !!(Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='android'&&window.TogetherNative?.TogetherLocation)}
   function isLocationSharingActive(){return watchId!==null||nativeTrackingActive}
   function nativeLocationPreferenceKey(){return currentCoupleId&&currentUser?'together_native_location_'+currentCoupleId+'_'+currentUser.id:null}
   async function syncNativeCredentials(session){
