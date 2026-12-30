@@ -1,0 +1,16 @@
+{
+  "appId": "id.bimocahyor.together",
+  "appName": "Together",
+  "webDir": "dist",
+  "android": {
+    "useLegacyBridge": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_launcher"
+    }
+  }
+}
