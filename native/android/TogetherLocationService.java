@@ -84,6 +84,10 @@ public class TogetherLocationService extends Service implements LocationListener
                 startGpsUpdates();
                 locationUpdatesStarted = true;
             }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString("startup_state", "running")
+                .putString("startup_error", "")
+                .apply();
             if (worker != null && heartbeatTask == null) {
                 heartbeatTask = worker.scheduleAtFixedRate(() -> {
                     Location current = lastLocation;
@@ -92,6 +96,10 @@ public class TogetherLocationService extends Service implements LocationListener
             }
         } catch (Exception error) {
             Log.e(TAG, "Unable to start GPS foreground service", error);
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString("startup_state", "failed")
+                .putString("startup_error", error.getMessage() == null ? "Android gagal mengaktifkan GPS." : error.getMessage())
+                .apply();
             markTracking(false);
             stopForeground(true);
             stopSelf(startId);
@@ -284,10 +292,18 @@ public class TogetherLocationService extends Service implements LocationListener
                     response = sendJson(endpoint, "POST", body, publishableKey, refreshed);
                 }
             }
+            prefs.edit()
+                .putInt("last_upload_status", response.status)
+                .putString("last_upload_error", response.status >= 200 && response.status < 300 ? "" : response.body)
+                .apply();
             if (response.status < 200 || response.status >= 300) {
                 Log.w(TAG, "Supabase location update returned HTTP " + response.status + ": " + response.body);
             }
         } catch (Exception error) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt("last_upload_status", -1)
+                .putString("last_upload_error", error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage())
+                .apply();
             Log.w(TAG, "Location upload failed; the next GPS update/heartbeat will retry.", error);
         }
     }
