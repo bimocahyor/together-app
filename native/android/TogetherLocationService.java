@@ -53,6 +53,8 @@ public class TogetherLocationService extends Service implements LocationListener
     private volatile Location lastLocation;
     private volatile double lastSpeedKmh = Double.NaN;
     private volatile boolean stopRequested = false;
+    private boolean locationUpdatesStarted = false;
+    private java.util.concurrent.ScheduledFuture<?> heartbeatTask = null;
 
     @Override
     public void onCreate() {
@@ -78,9 +80,12 @@ public class TogetherLocationService extends Service implements LocationListener
         try {
             startAsForeground();
             markTracking(true);
-            startGpsUpdates();
-            if (worker != null) {
-                worker.scheduleAtFixedRate(() -> {
+            if (!locationUpdatesStarted) {
+                startGpsUpdates();
+                locationUpdatesStarted = true;
+            }
+            if (worker != null && heartbeatTask == null) {
+                heartbeatTask = worker.scheduleAtFixedRate(() -> {
                     Location current = lastLocation;
                     if (!stopRequested && current != null) uploadLocation(current, true);
                 }, 30, 30, TimeUnit.SECONDS);
@@ -229,6 +234,8 @@ public class TogetherLocationService extends Service implements LocationListener
 
     private void stopSharingAndExit(int startId) {
         removeLocationUpdates();
+        locationUpdatesStarted = false;
+        if (heartbeatTask != null) { heartbeatTask.cancel(false); heartbeatTask = null; }
         ScheduledExecutorService currentWorker = worker;
         Location current = lastLocation;
         if (currentWorker != null && current != null) {
@@ -406,6 +413,7 @@ public class TogetherLocationService extends Service implements LocationListener
     @Override
     public void onDestroy() {
         removeLocationUpdates();
+        if (heartbeatTask != null) { heartbeatTask.cancel(false); heartbeatTask = null; }
         if (worker != null) {
             worker.shutdown();
             worker = null;
