@@ -330,8 +330,11 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     return locationWriteChain;
   }
   async function stopLocationSharing(silent,clearPreference){
+    const nativeKey=nativeLocationPreferenceKey();
+    let nativeWasRequested=nativeTrackingActive;
+    try{nativeWasRequested=nativeWasRequested||(nativeKey&&localStorage.getItem(nativeKey)==='1')}catch(error){}
     if(clearPreference)setLocationPreference(false);
-    if(isAndroidNative()&&(nativeTrackingActive||localStorage.getItem(nativeLocationPreferenceKey())==='1')){
+    if(isAndroidNative()&&nativeWasRequested){
       try{await window.TogetherNative.TogetherLocation.stopTracking()}catch(error){toast('Tidak dapat menghentikan layanan lokasi: '+(error.message||''));}
       nativeTrackingActive=false;renderLiveLocations();
       if(!silent)toast('Berbagi lokasi Android telah dimatikan.');
@@ -544,7 +547,20 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     await refreshPairStatus(currentUser);
     if(button)button.disabled=false;
   }
+  async function restoreNativeSessionBeforeAuth(){
+    if(!isAndroidNative())return;
+    try{
+      const tracking=await window.TogetherNative.TogetherLocation.isTracking();
+      if(!tracking?.running)return;
+      const saved=await window.TogetherNative.TogetherLocation.getSession();
+      if(saved?.accessToken&&saved?.refreshToken){
+        const restored=await supabase.auth.setSession({access_token:saved.accessToken,refresh_token:saved.refreshToken});
+        if(restored.error)console.warn('Together native session restore:',restored.error.message);
+      }
+    }catch(error){console.warn('Together native session restore failed:',error?.message||error)}
+  }
   async function bootstrapAuth(){
+    await restoreNativeSessionBeforeAuth();
     const {data,error}=await supabase.auth.getSession();
     if(error){showGate('Tidak dapat memulihkan sesi: '+error.message);return}
     if(data.session?.user){await refreshPairStatus(data.session.user)}
@@ -557,7 +573,8 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     authBusy(true);authMessage(authMode==='signup'?'Membuat akun...':'Memeriksa akun...');
     try{
       if(authMode==='signup'){
-        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:(window.location.origin+window.location.pathname)}});
+        const emailRedirectTo=isAndroidNative()?'https://bimocahyor.github.io/together-app/':(window.location.origin+window.location.pathname);
+        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo}});
         if(error)throw error;
         if(data.session?.user)await refreshPairStatus(data.session.user);
         else authMessage('Akun berhasil dibuat. Buka email untuk konfirmasi, lalu kembali ke Together dan sign in.');
