@@ -11,7 +11,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     window.TOGETHER_SUPABASE_CONFIG.publishableKey,
     { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
   );
-  let currentUser=null,currentCoupleId=null,activeRole=null,realtimeChannel=null,pairingChannel=null,syncTimer=null,authMode='signin',lastInviteCode='';
+  let currentUser=null,currentCoupleId=null,activeRole=null,realtimeChannel=null,pairingChannel=null,syncTimer=null,sharedDataPollTimer=null,lastCloudUpdatedAt=0,authMode='signin',lastInviteCode='';
   let locationChannel=null,locationPollTimer=null,locationHeartbeatTimer=null,watchId=null,liveMap=null,liveMarkers={},liveLocations={A:null,B:null},lastLocalFix=null,lastLocationWriteAt=0,locationWriteChain=Promise.resolve(),locationSchemaWarned=false;
   let locationResumeAttempted=false,nativeTrackingActive=false,nativeStatusTimer=null;
   const questions=[
@@ -310,6 +310,22 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
   supabase.auth.onAuthStateChange((event,session)=>{
     if((event==='TOKEN_REFRESHED'||event==='SIGNED_IN')&&nativeTrackingActive&&session)setTimeout(()=>syncNativeCredentials(session).catch(()=>{}),0);
   });
+  async function refreshSharedDataFromCloud(coupleId){
+    if(!currentUser||coupleId!==currentCoupleId||syncTimer)return;
+    try{
+      const {data,error}=await supabase.from('couple_data').select('payload,updated_at,updated_by').eq('couple_id',coupleId).maybeSingle();
+      if(error)throw error;
+      const stamp=data?.updated_at?Date.parse(data.updated_at):0;
+      if(data?.payload&&stamp>lastCloudUpdatedAt+5&&data.updated_by!==currentUser.id){
+        state=mergeState(data.payload);lastCloudUpdatedAt=stamp;cachePairState();render();
+        toast('Aktivitas pasangan diperbarui ♡');
+      }
+    }catch(error){console.warn('Together shared-data fallback:',error.message||error)}
+  }
+  function startSharedDataFallback(coupleId){
+    if(sharedDataPollTimer)clearInterval(sharedDataPollTimer);
+    sharedDataPollTimer=setInterval(()=>refreshSharedDataFromCloud(coupleId),18000);
+  }
   function startLocationSync(coupleId){
     if(locationChannel){supabase.removeChannel(locationChannel);locationChannel=null}
     if(locationPollTimer){clearInterval(locationPollTimer);locationPollTimer=null}
@@ -444,10 +460,11 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&currentCoupleId){
       refreshLiveLocations();
+      if(currentCoupleId)refreshSharedDataFromCloud(currentCoupleId);
       if(watchId!==null&&lastLocalFix)enqueueLocationWrite(lastLocalFix,true);
     }
   });
-  window.addEventListener('focus',()=>{if(currentCoupleId)refreshLiveLocations()});
+  window.addEventListener('focus',()=>{if(currentCoupleId){refreshLiveLocations();refreshSharedDataFromCloud(currentCoupleId)}});
   window.addEventListener('resize',()=>{
     if(liveMap&&document.getElementById('page-together').classList.contains('active'))setTimeout(()=>liveMap.invalidateSize(),120);
   });
@@ -495,8 +512,9 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
   }
   async function activatePair(coupleId,role,members){
     currentCoupleId=coupleId;activeRole=role;
-    const {data:row,error}=await supabase.from('couple_data').select('payload').eq('couple_id',coupleId).maybeSingle();
+    const {data:row,error}=await supabase.from('couple_data').select('payload,updated_at').eq('couple_id',coupleId).maybeSingle();
     if(error){authMessage('Gagal membuka data bersama: '+error.message,true);return}
+    lastCloudUpdatedAt=row?.updated_at?Date.parse(row.updated_at):0;
     state=row?.payload&&Object.keys(row.payload).length?mergeState(row.payload):defaults();
     if(!row){
       const {error:insertError}=await supabase.from('couple_data').insert({couple_id:coupleId,payload:state,updated_by:currentUser.id});
@@ -517,10 +535,13 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     document.getElementById('appShell').classList.add('unlocked');
     document.getElementById('modePill').textContent='● Private synced';
     render();
+    if(sharedDataPollTimer){clearInterval(sharedDataPollTimer);sharedDataPollTimer=null}
     if(realtimeChannel)supabase.removeChannel(realtimeChannel);
     realtimeChannel=supabase.channel('together-data-'+coupleId)
       .on('postgres_changes',{event:'*',schema:'public',table:'couple_data',filter:'couple_id=eq.'+coupleId},payload=>{
-        if(payload.eventType==='DELETE'||payload.new?.updated_by===currentUser?.id)return;
+        if(payload.eventType==='DELETE')return;
+        if(payload.new?.updated_at)lastCloudUpdatedAt=Math.max(lastCloudUpdatedAt,Date.parse(payload.new.updated_at)||0);
+        if(payload.new?.updated_by===currentUser?.id)return;
         if(payload.new?.payload){
           state=mergeState(payload.new.payload);
           cachePairState();render();
@@ -531,6 +552,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
         if(status==='SUBSCRIBED')console.info('Together shared-data realtime connected.');
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Realtime belum tersambung. Sinkronisasi otomatis akan mencoba kembali.');
       });
+    startSharedDataFallback(coupleId);
     locationResumeAttempted=false;
     startLocationSync(coupleId);
     resumeLocationIfPermitted();
@@ -658,9 +680,23 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
   document.getElementById('gateSignOutBtn').addEventListener('click',signOut);
 
   const items=[['meal','Sudah makan?','Jaga energi dan jangan lupa makan.'],['prayer','Sudah ibadah?','Luangkan waktu untuk hal yang bermakna.'],['water','Minum air putih','Jangan lupa menjaga tubuh.'],['rest','Istirahat cukup','Berikan dirimu waktu untuk beristirahat.']];
-  function checks(){state.checkins[todayKey()]=state.checkins[todayKey()]||{};return state.checkins[todayKey()]}
+  function checks(role=activeRole||'A'){
+    const key=todayKey();
+    const raw=state.checkins[key];
+    if(!raw||typeof raw!=='object')state.checkins[key]={};
+    const day=state.checkins[key];
+    const isRoleShape=['A','B'].some(k=>day[k]&&typeof day[k]==='object'&&!Array.isArray(day[k]));
+    if(!isRoleShape&&Object.keys(day).length)state.checkins[key]={[activeRole||'A']:{...day}};
+    state.checkins[key][role]=state.checkins[key][role]||{};
+    return state.checkins[key][role];
+  }
   function total(){return (state.goal.entries||[]).reduce((s,x)=>s+Number(x.amount||0),0)}
-  function renderChecks(target){const c=checks();document.getElementById(target).innerHTML=items.map(([id,name,hint])=>'<div class="check-row" data-check="'+id+'"><button class="checkmark '+(c[id]?'done':'')+'" data-check="'+id+'" aria-label="Toggle '+name+'">'+(c[id]?'✓':'')+'</button><div><div class="check-name">'+name+'</div><div class="check-hint">'+hint+'</div></div><span class="push muted" style="font-size:9px">'+(c[id]?'Done':'Today')+'</span></div>').join('')}
+  function renderChecks(target){
+    document.getElementById(target).innerHTML=['A','B'].map(role=>{
+      const c=checks(role),mine=role===activeRole;
+      return '<div class="check-person-group"><div class="check-person-title">'+esc(state.names[role]||('Partner '+role))+(mine?' · Kamu':' · Pasangan')+'</div>'+items.map(([id,name,hint])=>'<div class="check-row"><button class="checkmark '+(c[id]?'done':'')+'" data-check="'+id+'" data-role="'+role+'" '+(mine?'':'disabled')+' aria-label="Toggle '+name+'">'+(c[id]?'✓':'')+'</button><div><div class="check-name">'+name+'</div><div class="check-hint">'+hint+'</div></div><span class="push muted" style="font-size:9px">'+(c[id]?'Done':'Today')+'</span></div>').join('')+'</div>';
+    }).join('');
+  }
   const moodLabels={happy:['☺','Bahagia'],calm:['☁','Tenang'],tired:['☾','Lelah'],sad:['☹','Sedih'],stressed:['〰','Terbebani']};
   function todayMoods(){
     const raw=state.moods[todayKey()];
@@ -703,7 +739,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
     const d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('avatarA').textContent=(state.names.A||'A').slice(0,1).toUpperCase();document.getElementById('avatarB').textContent=(state.names.B||'B').slice(0,1).toUpperCase();document.getElementById('daysTogether').textContent=state.relationshipDate?Math.max(0,Math.floor((Date.now()-new Date(state.relationshipDate+'T00:00:00').getTime())/86400000)):'♡';document.getElementById('heroTitle').textContent=(state.names.A||'You')+' & '+(state.names.B||'Partner');document.getElementById('heroSubtitle').textContent='Another day to make something beautiful together.';document.getElementById('homeQuestion').textContent=currentQ();document.getElementById('dailyQuestion').textContent=currentQ();document.getElementById('statCheckin').textContent=Object.values(checks()).filter(Boolean).length+'/4';renderChecks('checkList');renderChecks('homeChecks');renderMoods();renderKindNotes();renderAnswers();renderChoices();renderSavings();renderMemories();document.getElementById('profileForm').elements.nameA.value=state.names.A||'';document.getElementById('profileForm').elements.nameB.value=state.names.B||'';document.getElementById('relationshipDate').value=state.relationshipDate||'';document.getElementById('customColor').value=state.theme||'#a47e78';document.getElementById('darkMode').checked=!!state.dark;document.getElementById('themes').querySelectorAll('.swatch').forEach(b=>b.classList.toggle('selected',b.dataset.color.toLowerCase()===(state.theme||'').toLowerCase()));renderLiveLocations();}
   function hexMix(h){try{const v=h.replace('#','');const r=parseInt(v.slice(0,2),16),g=parseInt(v.slice(2,4),16),b=parseInt(v.slice(4,6),16);return 'rgba('+r+','+g+','+b+',.13)'}catch{return '#f2e8e5'}}
   function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});if(page==='together')setTimeout(()=>{ensureLiveMap();if(liveMap)liveMap.invalidateSize();renderLiveLocations()},180)}
-  document.addEventListener('click',e=>{const n=e.target.closest('[data-page],[data-go]');if(n){go(n.dataset.page||n.dataset.go);return}const c=e.target.closest('[data-check]');if(c){const id=c.dataset.check;checks()[id]=!checks()[id];save();return}const m=e.target.closest('[data-mood]');if(m){const day=todayMoods();day[activeRole||'A']=m.dataset.mood;state.moods[todayKey()]=day;save();toast('Mood kamu sudah dibagikan ke pasangan ♡');return}const ch=e.target.closest('[data-choice]');if(ch){const raw=state.choices[todayKey()];const day=raw&&typeof raw==='object'?raw:{};day[activeRole||'A']=ch.dataset.choice;state.choices[todayKey()]=day;save();toast('Pilihanmu sudah dibagikan ♡');return}});
+  document.addEventListener('click',e=>{const n=e.target.closest('[data-page],[data-go]');if(n){go(n.dataset.page||n.dataset.go);return}const c=e.target.closest('[data-check]');if(c){const role=c.dataset.role||activeRole;if(role!==activeRole)return;const id=c.dataset.check;checks(role)[id]=!checks(role)[id];save();return}const m=e.target.closest('[data-mood]');if(m){const day=todayMoods();day[activeRole||'A']=m.dataset.mood;state.moods[todayKey()]=day;save();toast('Mood kamu sudah dibagikan ke pasangan ♡');return}const ch=e.target.closest('[data-choice]');if(ch){const raw=state.choices[todayKey()];const day=raw&&typeof raw==='object'?raw:{};day[activeRole||'A']=ch.dataset.choice;state.choices[todayKey()]=day;save();toast('Pilihanmu sudah dibagikan ♡');return}});
   document.getElementById('saveAnswer').addEventListener('click',()=>{const input=document.getElementById('answerInput');if(!input.value.trim())return toast('Tulis jawabanmu terlebih dahulu.');state.answers[todayKey()]=state.answers[todayKey()]||{};const by=activeRole;state.answers[todayKey()][by]=input.value.trim();input.value='';save();toast('Jawabanmu sudah dibagikan ke pasangan ♡')});
   document.getElementById('saveKind').addEventListener('click',()=>{const v=document.getElementById('kindNote').value.trim();if(!v)return toast('Tulis pesan kecil terlebih dahulu.');state.kindNotes.push({id:(globalThis.crypto?.randomUUID?.()||('note-'+Date.now()+'-'+Math.random().toString(16).slice(2))),text:v,date:todayKey(),by:activeRole||'A'});document.getElementById('kindNote').value='';save();toast('Pesan kecil terkirim ke pasangan ♡')});
   document.getElementById('depositBy').addEventListener('change',e=>{});
