@@ -119,6 +119,7 @@ public class TogetherLocationPlugin extends Plugin {
         result.put("accessToken", prefs.getString("access_token", ""));
         result.put("refreshToken", prefs.getString("refresh_token", ""));
         result.put("expiresAt", prefs.getLong("expires_at", 0L));
+        result.put("userStopped", prefs.getBoolean("user_stopped", false));
         call.resolve(result);
     }
 
