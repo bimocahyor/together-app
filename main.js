@@ -130,7 +130,8 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
       const session=data.session;
       const notifications=window.TogetherNative.LocalNotifications;
       if(notifications){try{const status=await notifications.checkPermissions();if(status?.display!=='granted')await notifications.requestPermissions()}catch(error){toast('Izinkan notifikasi agar status berbagi lokasi dapat terlihat.')}}
-      await window.TogetherNative.TogetherLocation.startTracking({supabaseUrl:window.TOGETHER_SUPABASE_CONFIG.url,publishableKey:window.TOGETHER_SUPABASE_CONFIG.publishableKey,accessToken:session.access_token,refreshToken:session.refresh_token,expiresAt:(session.expires_at||Math.floor(Date.now()/1000)+3600)*1000,userId:currentUser.id,coupleId:currentCoupleId,role:activeRole});
+      const nativeResult=await window.TogetherNative.TogetherLocation.startTracking({supabaseUrl:window.TOGETHER_SUPABASE_CONFIG.url,publishableKey:window.TOGETHER_SUPABASE_CONFIG.publishableKey,accessToken:session.access_token,refreshToken:session.refresh_token,expiresAt:(session.expires_at||Math.floor(Date.now()/1000)+3600)*1000,userId:currentUser.id,coupleId:currentCoupleId,role:activeRole});
+      if(!nativeResult?.running)throw new Error('Android belum mengonfirmasi layanan lokasi berjalan. Coba lagi setelah memeriksa izin GPS.');
       nativeTrackingActive=true;
       try{const key=nativeLocationPreferenceKey();if(key)localStorage.setItem(key,'1')}catch(error){}
       setLocationPreference(true);
