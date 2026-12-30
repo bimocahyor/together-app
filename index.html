@@ -7,6 +7,7 @@
   <meta name="description" content="Together — ruang pribadi untuk tumbuh, bermimpi, dan membuat kenangan bersama.">
   <title>Together — A little space for us</title>
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <style>
     :root{--bg:#f7f5f1;--surface:#fff;--surface2:#f2efea;--ink:#282724;--muted:#88847d;--line:#e9e5de;--accent:#a47e78;--accent-soft:#f2e8e5;--green:#718d78;--shadow:0 12px 36px rgba(48,40,33,.055);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
@@ -50,6 +51,49 @@
 
     @media(max-width:850px){.shell{padding:21px 20px 105px}.layout{grid-template-columns:1fr}.sidebar{display:none}.two-col{grid-template-columns:1fr 1fr}.mobile-nav{display:flex;position:fixed;z-index:10;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));justify-content:space-around}.mobile-nav button{border:0;background:none;color:var(--muted);display:grid;justify-items:center;gap:3px;font-size:9px;min-width:50px}.mobile-nav button span:first-child{font-size:17px}.mobile-nav button.active{color:var(--accent);font-weight:700}.date-label{display:none}}
     @media(max-width:560px){.shell{padding:17px 14px 100px}.topbar{margin-bottom:20px}.brand-mark{width:37px;height:37px}.brand-name{font-size:17px}.avatar-pair{padding:4px 7px}.avatar{width:23px;height:23px}.page-heading h1{font-size:23px}.hero{padding:22px 19px}.hero h2{font-size:22px}.hero-date{min-width:75px}.days{font-size:29px}.stats{gap:8px}.stat{padding:13px 12px}.stat-value{font-size:18px}.stat-top{font-size:9px}.stat-ico{width:24px;height:24px}.two-col{grid-template-columns:1fr}.card{padding:16px;border-radius:16px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.question{font-size:21px}}
+
+    .location-dashboard{padding:18px}
+    .location-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(265px,1fr);gap:16px;align-items:stretch}
+    .location-map-column{min-width:0}
+    #liveMap{width:100%;height:430px;min-height:300px;border-radius:15px;overflow:hidden;background:#e9eee8;border:1px solid var(--line);z-index:1}
+    .location-side{min-width:0;display:grid;align-content:start;gap:10px}
+    .location-control{padding:15px;border:1px solid var(--line);background:var(--surface2);border-radius:14px}
+    .location-control strong{font-size:12px;display:block}
+    .location-control small{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:4px}
+    .location-control .btn{width:100%;margin-top:12px}
+    .location-current-status{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted);margin-top:10px}
+    .location-person{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--surface)}
+    .location-person-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
+    .location-person-name{display:flex;align-items:center;gap:9px;min-width:0}
+    .location-role-avatar{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;background:#e8eee7;color:#56745d;font-size:12px;font-weight:800;flex:none}
+    .location-role-avatar.role-b{background:#f4edda;color:#967322}
+    .location-person-name strong{display:block;font-size:11px}
+    .location-person-name small{display:block;color:var(--muted);font-size:9px;margin-top:2px}
+    .loc-badge{font-size:9px;letter-spacing:.3px;font-weight:750;border-radius:30px;padding:5px 8px;white-space:nowrap}
+    .loc-badge.live{background:#e7f3e9;color:#287442}
+    .loc-badge.off{background:#fbf1d8;color:#8a6815}
+    .location-coordinates{font-size:10px;line-height:1.6;color:var(--muted);margin-top:11px;overflow-wrap:anywhere}
+    .location-measures{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+    .location-measure{border-radius:9px;background:var(--surface2);padding:8px}
+    .location-measure small{display:block;font-size:8px;color:var(--muted)}
+    .location-measure strong{display:block;font-size:11px;margin-top:3px;font-variant-numeric:tabular-nums}
+    .location-legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 2px 0;font-size:9px;color:var(--muted)}
+    .location-legend span{display:inline-flex;align-items:center;gap:6px}
+    .legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+    .legend-dot.green{background:#2e9b59}.legend-dot.yellow{background:#d7a52c}
+    .live-map-icon{background:transparent;border:0}
+    .live-map-pin{width:34px;height:34px;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 4px 13px rgba(24,35,25,.28)}
+    .live-map-pin.is-live{background:#269b58}
+    .live-map-pin.is-off{background:#d6a32b}
+    .live-map-pin span{transform:rotate(45deg);font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.22)}
+    .leaflet-tooltip.live-map-label{border:0;border-radius:8px;box-shadow:0 3px 12px rgba(0,0,0,.12);font-size:10px;font-weight:700;padding:5px 8px;color:#282724}
+    .location-note{font-size:10px;line-height:1.65;margin-top:12px}
+    body.dark .location-control,body.dark .location-measure{background:var(--surface2)}
+    body.dark .loc-badge.live{background:#24432e;color:#9bd3a8}
+    body.dark .loc-badge.off{background:#4b3d1d;color:#f0d58c}
+    @media(max-width:850px){.location-dashboard-grid{grid-template-columns:1fr}#liveMap{height:380px}.location-side{grid-template-columns:1fr 1fr}.location-control{grid-column:1/-1}}
+    @media(max-width:560px){.location-dashboard{padding:13px}.location-dashboard-grid{gap:12px}#liveMap{height:300px;min-height:260px}.location-side{grid-template-columns:1fr}.location-control{grid-column:auto}.location-measures{gap:6px}}
+
   </style>
 </head>
 <body>
@@ -122,8 +166,27 @@
 
       <section class="page" id="page-together">
         <div class="page-heading"><div><div class="eyebrow">BE PRESENT, BE KIND</div><h1>Together.</h1><div class="subheading">Berbagi kabar dan lokasi dengan persetujuan masing-masing.</div></div></div>
-        <div class="grid two-col">
-          <div class="location-box"><div class="location-pin">⌖</div><h3>Share my location</h3><p>Lokasi hanya diakses setelah Anda memberi izin. Pada versi web ini, pembaruan hanya berjalan selama halaman tetap aktif dan tidak menjamin pelacakan 24 jam.</p><button class="btn" id="locationBtn">Share location</button><div class="location-status"><span class="dot" id="locationDot"></span><span id="locationStatus">Location sharing is off</span></div><div id="locationDetails" class="notice" style="display:none"></div></div>
+        <div class="grid" style="gap:15px">
+          <div class="card location-dashboard">
+            <div class="section-title"><h3>Live location</h3><span class="pill" id="locationConnectionStatus">Menghubungkan ruang...</span></div>
+            <div class="location-dashboard-grid">
+              <div class="location-map-column">
+                <div id="liveMap" role="application" aria-label="Peta lokasi live Partner A dan Partner B"></div>
+                <div class="location-legend"><span><i class="legend-dot green"></i> Hijau · lokasi sedang dibagikan</span><span><i class="legend-dot yellow"></i> Kuning · lokasi nonaktif / sinyal terputus</span></div>
+              </div>
+              <aside class="location-side">
+                <div class="location-control">
+                  <strong>Bagikan lokasi perangkat ini</strong>
+                  <small>Lokasi hanya dikirim setelah kamu memberi izin GPS.</small>
+                  <button class="btn" id="locationBtn" disabled>Aktifkan lokasi saya</button>
+                  <div class="location-current-status"><span class="dot" id="locationDot"></span><span id="locationStatus">Menunggu ruang pasangan...</span></div>
+                </div>
+                <div class="location-person" id="locationPersonA" aria-live="polite"><div class="location-person-head"><div class="location-person-name"><span class="location-role-avatar">A</span><div><strong>Partner A</strong><small>Belum mengirim lokasi</small></div></div><span class="loc-badge off">BELUM AKTIF</span></div></div>
+                <div class="location-person" id="locationPersonB" aria-live="polite"><div class="location-person-head"><div class="location-person-name"><span class="location-role-avatar role-b">B</span><div><strong>Partner B</strong><small>Belum mengirim lokasi</small></div></div><span class="loc-badge off">BELUM AKTIF</span></div></div>
+              </aside>
+            </div>
+            <div class="notice location-note">Pembaruan lokasi berjalan selama halaman Together tetap aktif. Jika aplikasi ditutup atau browser menghentikan proses di latar belakang, sinyal akan dianggap tidak aktif setelah 90 detik tanpa pembaruan. Saat berbagi dimatikan, pin kuning menunjukkan posisi terakhir yang dikirim. Kecepatan dihitung dari GPS, bukan identifikasi jenis kendaraan.</div>
+          </div>
           <div class="card"><div class="section-title"><h3>How are you today?</h3><small id="moodDate"></small></div><div class="mood-list" id="moodList"><button class="mood" data-mood="happy">☺<span>Happy</span></button><button class="mood" data-mood="calm">☁<span>Calm</span></button><button class="mood" data-mood="tired">☾<span>Tired</span></button><button class="mood" data-mood="sad">☹<span>Sad</span></button><button class="mood" data-mood="stressed">〰<span>Stressed</span></button></div><div class="notice">Mood bukan penilaian. Ini cara sederhana memberi tahu pasangan apa yang sedang dirasakan.</div></div>
         </div>
         <div class="card" style="margin-top:15px"><div class="section-title"><h3>Daily check-in</h3><small>Small acts of care</small></div><div id="checkList"></div></div>
@@ -164,13 +227,14 @@
           <div class="card"><div class="section-title"><h3>Your space</h3><small>Shared couple profile</small></div><form id="profileForm" class="form-grid"><div class="field"><label>Name A</label><input id="nameA" maxlength="28"></div><div class="field"><label>Name B</label><input id="nameB" maxlength="28"></div><div class="field full"><label>Relationship start date</label><input id="relationshipDate" type="date"></div><div class="field full"><button class="btn" type="submit">Save profile</button></div></form><div class="notice">Nama dan tanggal hubungan tersimpan bersama, sehingga perubahan terlihat di kedua perangkat.</div></div>
           <div class="card"><div class="section-title"><h3>Personal theme</h3><small>This device only</small></div><div class="eyebrow" style="margin-bottom:12px">CHOOSE A PALETTE</div><div class="theme-options" id="themes"><button class="swatch" data-color="#a47e78" style="background:#a47e78"></button><button class="swatch" data-color="#718d78" style="background:#718d78"></button><button class="swatch" data-color="#8581a8" style="background:#8581a8"></button><button class="swatch" data-color="#bd9367" style="background:#bd9367"></button><button class="swatch" data-color="#6e8998" style="background:#6e8998"></button><button class="swatch" data-color="#aa8295" style="background:#aa8295"></button></div><div class="settings-row" style="margin-top:15px"><div><strong>Custom accent color</strong><small>Pilih warna sesuai selera.</small></div><input type="color" id="customColor" value="#a47e78" style="width:43px;height:34px;border:0;background:none"></div><div class="settings-row"><div><strong>Dark appearance</strong><small>Use a darker color scheme.</small></div><input class="switch" type="checkbox" id="darkMode"></div></div>
         </div>
-        <div class="card" style="margin-top:15px"><div class="section-title"><h3>About this version</h3><span class="pill success">v0.2 · Private beta</span></div><p class="subheading" style="margin:0 0 12px">Login, pairing dua akun, penyimpanan cloud bersama, dan sinkronisasi realtime sudah dihubungkan. Pelacakan lokasi 24 jam di latar belakang, push notification, upload media, QRIS, dan pencairan dana belum tersedia.</p><button class="btn ghost small" id="exportData">Export my demo data</button> <button class="btn ghost small" id="resetData">Reset demo data</button></div>
+        <div class="card" style="margin-top:15px"><div class="section-title"><h3>About this version</h3><span class="pill success">v0.3 · Live location</span></div><p class="subheading" style="margin:0 0 12px">Login, pairing dua akun, penyimpanan cloud bersama, dan sinkronisasi realtime sudah dihubungkan. Pelacakan lokasi 24 jam di latar belakang, push notification, upload media, QRIS, dan pencairan dana belum tersedia.</p><button class="btn ghost small" id="exportData">Export my demo data</button> <button class="btn ghost small" id="resetData">Reset demo data</button></div>
       </section>
     </main>
   </div>
 </div>
 <nav class="mobile-nav" id="mobileNav"><button class="active" data-page="home"><span>⌂</span>Home</button><button data-page="together"><span>⌖</span>Together</button><button data-page="play"><span>✳</span>Play</button><button data-page="goals"><span>◫</span>Goals</button><button data-page="memories"><span>▧</span>Memories</button><button data-page="settings"><span>⚙</span>More</button></nav>
 <div class="toast" id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
 <script>
@@ -182,6 +246,7 @@
     { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
   );
   let currentUser=null,currentCoupleId=null,activeRole=null,realtimeChannel=null,pairingChannel=null,syncTimer=null,authMode='signin',lastInviteCode='';
+  let locationChannel=null,locationPollTimer=null,locationHeartbeatTimer=null,watchId=null,liveMap=null,liveMarkers={},liveLocations={A:null,B:null},lastLocalFix=null,lastLocationWriteAt=0,locationWriteChain=Promise.resolve(),locationSchemaWarned=false;
   const questions=[
     'Hal sederhana apa yang akhir-akhir ini membuatmu merasa disayangi?',
     'Apa satu impian yang ingin sekali kita wujudkan bersama?',
@@ -196,7 +261,7 @@
   ];
   const would=['Liburan ke pantai atau kabin di pegunungan?','Makan malam romantis atau road trip spontan?','Masak bersama atau mencoba restoran baru?','Sunrise date atau stargazing malam hari?','Kota yang ramai atau tempat tenang di alam?'];
   const defaults=()=>({names:{A:'Partner A',B:'Partner B'},relationshipDate:'',theme:'#a47e78',dark:false,checkins:{},moods:{},answers:{},choices:{},kindNotes:[],memories:[],goal:{name:'Nikah',target:20000000,entries:[]}});
-  let state=defaults(),watchId=null;
+  let state=defaults();
   function mergeState(value){const base=defaults(),incoming=value&&typeof value==='object'?value:{};return {...base,...incoming,names:{...base.names,...(incoming.names||{})},goal:{...base.goal,...(incoming.goal||{}),entries:Array.isArray(incoming.goal?.entries)?incoming.goal.entries:[]}}}
   function pairCacheKey(){return currentCoupleId?'together_pair_'+currentCoupleId:null}
   function cachePairState(){const key=pairCacheKey();if(key)localStorage.setItem(key,JSON.stringify(state))}
@@ -212,6 +277,257 @@
   function money(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0)}
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
+
+  function locationRecordIsLive(row){
+    if(!row||!row.is_sharing||!row.updated_at)return false;
+    const stamp=Date.parse(row.updated_at);
+    return Number.isFinite(stamp)&&(Date.now()-stamp)<=90000;
+  }
+  function locationAgeLabel(timestamp){
+    if(!timestamp)return 'belum tersedia';
+    const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(timestamp))/1000));
+    if(!Number.isFinite(seconds))return 'waktu tidak diketahui';
+    if(seconds<45)return 'baru saja';
+    if(seconds<3600)return Math.floor(seconds/60)+' menit lalu';
+    if(seconds<86400)return Math.floor(seconds/3600)+' jam lalu';
+    return Math.floor(seconds/86400)+' hari lalu';
+  }
+  function ensureLiveMap(){
+    const element=document.getElementById('liveMap');
+    if(!element)return;
+    if(!window.L){
+      element.innerHTML='<div style="padding:22px;font-size:12px;color:#777">Peta tidak dapat dimuat. Periksa koneksi internet atau pemblokir konten.</div>';
+      return;
+    }
+    if(!liveMap){
+      liveMap=L.map(element,{scrollWheelZoom:false}).setView([-2.5,118],4);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:19,
+        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+      }).addTo(liveMap);
+    }
+  }
+  function markerIcon(role,isLive){
+    return L.divIcon({
+      className:'live-map-icon',
+      html:'<div class="live-map-pin '+(isLive?'is-live':'is-off')+'"><span>'+role+'</span></div>',
+      iconSize:[38,44],
+      iconAnchor:[19,42]
+    });
+  }
+  function renderLocationPerson(role,row){
+    const card=document.getElementById('locationPerson'+role);
+    if(!card)return;
+    const name=esc(state.names[role]||('Partner '+role));
+    const avatarClass=role==='B'?'location-role-avatar role-b':'location-role-avatar';
+    if(!row){
+      card.innerHTML='<div class="location-person-head"><div class="location-person-name"><span class="'+avatarClass+'">'+role+'</span><div><strong>'+name+'</strong><small>Belum mengirim lokasi</small></div></div><span class="loc-badge off">BELUM AKTIF</span></div><div class="location-coordinates">Titik lokasi akan muncul setelah perangkat ini mengaktifkan berbagi lokasi.</div>';
+      return;
+    }
+    const active=locationRecordIsLive(row);
+    const badge=active?'LIVE':(row.is_sharing?'SINYAL TERPUTUS':'NONAKTIF');
+    const lat=Number(row.latitude),lng=Number(row.longitude);
+    const coords=Number.isFinite(lat)&&Number.isFinite(lng)?lat.toFixed(6)+', '+lng.toFixed(6):'Koordinat tidak tersedia';
+    const speed=Number.isFinite(Number(row.speed_kmh))&&row.speed_kmh!==null?Number(row.speed_kmh).toFixed(1)+' km/jam':'—';
+    const accuracy=Number.isFinite(Number(row.accuracy_m))&&row.accuracy_m!==null?'±'+Math.round(Number(row.accuracy_m))+' m':'—';
+    const updated=row.updated_at?new Date(row.updated_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · '+locationAgeLabel(row.updated_at):'—';
+    card.innerHTML='<div class="location-person-head"><div class="location-person-name"><span class="'+avatarClass+'">'+role+'</span><div><strong>'+name+'</strong><small>'+(active?'Berbagi lokasi live':(row.is_sharing?'Sinyal terakhir terdeteksi':'Berbagi lokasi dimatikan'))+'</small></div></div><span class="loc-badge '+(active?'live':'off')+'">'+badge+'</span></div><div class="location-coordinates"><b>Koordinat</b><br>'+coords+'<br><span>Diperbarui '+updated+'</span></div><div class="location-measures"><div class="location-measure"><small>KECEPATAN GPS</small><strong>'+speed+'</strong></div><div class="location-measure"><small>AKURASI GPS</small><strong>'+accuracy+'</strong></div></div>';
+  }
+  function renderLiveLocations(){
+    const button=document.getElementById('locationBtn');
+    const status=document.getElementById('locationStatus');
+    const dot=document.getElementById('locationDot');
+    const connection=document.getElementById('locationConnectionStatus');
+    if(button){
+      button.disabled=!currentCoupleId||!activeRole;
+      button.textContent=watchId!==null?'Matikan lokasi saya':'Aktifkan lokasi saya';
+    }
+    if(status){
+      if(watchId!==null)status.textContent='Lokasi perangkat ini sedang dikirim secara live.';
+      else if(activeRole&&liveLocations[activeRole])status.textContent='Berbagi tidak berjalan di perangkat ini. Aktifkan kembali untuk melanjutkan.';
+      else status.textContent=currentCoupleId?'Belum ada lokasi dari perangkat ini.':'Hubungkan akun dengan pasangan terlebih dahulu.';
+    }
+    if(dot)dot.classList.toggle('on',watchId!==null);
+    if(connection)connection.textContent=currentCoupleId?'Ruang terhubung · Partner '+(activeRole||'—'):'Menunggu ruang pasangan';
+    renderLocationPerson('A',liveLocations.A);
+    renderLocationPerson('B',liveLocations.B);
+    const togetherPage=document.getElementById('page-together');
+    if(!liveMap&&togetherPage&&togetherPage.classList.contains('active'))ensureLiveMap();
+    if(!liveMap||!window.L)return;
+    const newMarkers=[];
+    ['A','B'].forEach(role=>{
+      const row=liveLocations[role];
+      if(!row)return;
+      const lat=Number(row.latitude),lng=Number(row.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
+      const active=locationRecordIsLive(row);
+      const name=esc(state.names[role]||('Partner '+role));
+      const popup='<b>'+name+'</b><br>'+(active?'Lokasi sedang dibagikan':'Lokasi tidak aktif')+'<br>'+lat.toFixed(6)+', '+lng.toFixed(6);
+      if(!liveMarkers[role]){
+        liveMarkers[role]=L.marker([lat,lng],{icon:markerIcon(role,active)}).addTo(liveMap);
+        liveMarkers[role].bindTooltip('Partner '+role,{permanent:true,direction:'top',offset:[0,-35],className:'live-map-label'});
+        newMarkers.push([lat,lng]);
+      }else{
+        liveMarkers[role].setLatLng([lat,lng]);
+        liveMarkers[role].setIcon(markerIcon(role,active));
+        liveMarkers[role].setTooltipContent('Partner '+role);
+      }
+      liveMarkers[role].bindPopup(popup);
+    });
+    if(newMarkers.length){
+      const points=['A','B'].filter(role=>liveMarkers[role]).map(role=>liveMarkers[role].getLatLng());
+      if(points.length===1)liveMap.setView(points[0],16);
+      else if(points.length>1)liveMap.fitBounds(L.latLngBounds(points),{padding:[34,34],maxZoom:15});
+    }
+  }
+  async function refreshLiveLocations(){
+    if(!currentCoupleId)return;
+    const {data,error}=await supabase.from('couple_locations')
+      .select('user_id,couple_id,role,latitude,longitude,accuracy_m,speed_kmh,heading_deg,is_sharing,updated_at')
+      .eq('couple_id',currentCoupleId);
+    if(error){
+      if(!locationSchemaWarned){
+        locationSchemaWarned=true;
+        toast('Aktifkan tabel lokasi dengan menjalankan supabase/location-live.sql di Supabase SQL Editor.');
+      }
+      renderLiveLocations();
+      return;
+    }
+    const next={A:null,B:null};
+    (data||[]).forEach(row=>{if(row.role==='A'||row.role==='B')next[row.role]=row});
+    liveLocations=next;
+    renderLiveLocations();
+  }
+  function startLocationSync(coupleId){
+    if(locationChannel){supabase.removeChannel(locationChannel);locationChannel=null}
+    if(locationPollTimer){clearInterval(locationPollTimer);locationPollTimer=null}
+    locationSchemaWarned=false;
+    locationChannel=supabase.channel('together-locations-'+coupleId)
+      .on('postgres_changes',{event:'*',schema:'public',table:'couple_locations',filter:'couple_id=eq.'+coupleId},payload=>{
+        const row=payload.new;
+        if(row&&(row.role==='A'||row.role==='B')){
+          liveLocations[row.role]=row;
+          renderLiveLocations();
+        }
+      })
+      .subscribe(status=>{
+        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Realtime lokasi belum tersambung. Memeriksa pembaruan berkala.');
+      });
+    refreshLiveLocations();
+    locationPollTimer=setInterval(refreshLiveLocations,15000);
+  }
+  function stopLocationRealtime(){
+    if(locationChannel){supabase.removeChannel(locationChannel);locationChannel=null}
+    if(locationPollTimer){clearInterval(locationPollTimer);locationPollTimer=null}
+  }
+  function distanceKm(lat1,lon1,lat2,lon2){
+    const toRad=value=>value*Math.PI/180;
+    const dLat=toRad(lat2-lat1),dLon=toRad(lon2-lon1);
+    const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+    return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  }
+  function measuredSpeed(coords,timestamp,previous){
+    if(Number.isFinite(coords.speed)&&coords.speed>=0)return coords.speed*3.6;
+    if(!previous||!previous.measuredAt)return null;
+    const seconds=(timestamp-previous.measuredAt)/1000;
+    if(seconds<2||seconds>120)return null;
+    const km=distanceKm(previous.latitude,previous.longitude,coords.latitude,coords.longitude);
+    if(km<0.008)return 0;
+    const speed=km/seconds*3600;
+    return Number.isFinite(speed)&&speed<=260?speed:null;
+  }
+  function enqueueLocationWrite(fix,isSharing){
+    if(!fix||!currentUser||!currentCoupleId||!activeRole)return Promise.resolve(false);
+    const values={
+      user_id:currentUser.id,
+      couple_id:currentCoupleId,
+      role:activeRole,
+      latitude:Number(fix.latitude),
+      longitude:Number(fix.longitude),
+      accuracy_m:Number.isFinite(fix.accuracy_m)?fix.accuracy_m:null,
+      speed_kmh:isSharing&&Number.isFinite(fix.speed_kmh)?fix.speed_kmh:null,
+      heading_deg:Number.isFinite(fix.heading_deg)?fix.heading_deg:null,
+      is_sharing:!!isSharing
+    };
+    locationWriteChain=locationWriteChain.then(async()=>{
+      const row={...values,updated_at:new Date().toISOString()};
+      const {error}=await supabase.from('couple_locations').upsert(row,{onConflict:'user_id'});
+      if(error)throw error;
+      liveLocations[row.role]=row;
+      lastLocationWriteAt=Date.now();
+      renderLiveLocations();
+      return true;
+    }).catch(error=>{
+      if(!locationSchemaWarned){
+        locationSchemaWarned=true;
+        toast('Lokasi belum tersimpan. Jalankan supabase/location-live.sql di Supabase SQL Editor. '+(error.message||''));
+      }
+      return false;
+    });
+    return locationWriteChain;
+  }
+  async function stopLocationSharing(silent){
+    if(watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null}
+    if(locationHeartbeatTimer){clearInterval(locationHeartbeatTimer);locationHeartbeatTimer=null}
+    const last=lastLocalFix||liveLocations[activeRole];
+    if(last&&currentCoupleId&&currentUser)await enqueueLocationWrite(last,false);
+    renderLiveLocations();
+    if(!silent)toast('Berbagi lokasi dimatikan. Pin pasangan akan berubah menjadi kuning.');
+  }
+  function startLocationSharing(){
+    if(!currentCoupleId||!activeRole)return toast('Hubungkan akun dengan pasangan terlebih dahulu.');
+    if(!navigator.geolocation)return toast('Browser ini tidak mendukung akses GPS.');
+    if(!window.isSecureContext)return toast('Lokasi memerlukan koneksi HTTPS yang aman.');
+    document.getElementById('locationStatus').textContent='Meminta izin GPS...';
+    try{
+      watchId=navigator.geolocation.watchPosition(position=>{
+        const coords=position.coords;
+        const measuredAt=position.timestamp||Date.now();
+        const speed=measuredSpeed(coords,measuredAt,lastLocalFix);
+        const fix={
+          latitude:coords.latitude,
+          longitude:coords.longitude,
+          accuracy_m:coords.accuracy,
+          speed_kmh:speed,
+          heading_deg:Number.isFinite(coords.heading)?coords.heading:null,
+          measuredAt:measuredAt
+        };
+        lastLocalFix=fix;
+        liveLocations[activeRole]={...fix,user_id:currentUser.id,couple_id:currentCoupleId,role:activeRole,is_sharing:true,updated_at:new Date().toISOString()};
+        renderLiveLocations();
+        if(Date.now()-lastLocationWriteAt>=5000)enqueueLocationWrite(fix,true);
+      },async error=>{
+        const message=error&&error.message?error.message:'Lokasi tidak dapat diakses.';
+        await stopLocationSharing(true);
+        document.getElementById('locationStatus').textContent='GPS tidak tersedia: '+message;
+        toast('Periksa izin lokasi dan pengaturan GPS perangkat.');
+      },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+      if(locationHeartbeatTimer)clearInterval(locationHeartbeatTimer);
+      locationHeartbeatTimer=setInterval(()=>{
+        if(watchId!==null&&lastLocalFix)enqueueLocationWrite(lastLocalFix,true);
+      },25000);
+      document.getElementById('locationStatus').textContent='Menunggu koordinat GPS pertama...';
+    }catch(error){
+      watchId=null;
+      renderLiveLocations();
+      toast('Gagal memulai GPS: '+(error.message||'Kesalahan perangkat.'));
+    }
+  }
+  async function toggleLocationSharing(){
+    if(watchId!==null)await stopLocationSharing(false);
+    else startLocationSharing();
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&currentCoupleId){
+      refreshLiveLocations();
+      if(watchId!==null&&lastLocalFix)enqueueLocationWrite(lastLocalFix,true);
+    }
+  });
+  window.addEventListener('focus',()=>{if(currentCoupleId)refreshLiveLocations()});
+  window.addEventListener('resize',()=>{
+    if(liveMap&&document.getElementById('page-together').classList.contains('active'))setTimeout(()=>liveMap.invalidateSize(),120);
+  });
+
   function currentQ(){const n=Math.floor(new Date(todayKey()).getTime()/86400000);return questions[((n%questions.length)+questions.length)%questions.length]}
 
   const authGate=document.getElementById('authGate');
@@ -231,6 +547,7 @@
   function showGate(message=''){
     if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null}
     if(pairingChannel){supabase.removeChannel(pairingChannel);pairingChannel=null}
+    stopLocationRealtime();
     currentUser=null;currentCoupleId=null;activeRole=null;
     document.getElementById('appShell').classList.remove('unlocked');
     authForm.hidden=false;pairPanel.hidden=true;
@@ -280,6 +597,7 @@
       }).subscribe(status=>{
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Realtime belum aktif. Periksa Realtime di Supabase.');
       });
+    startLocationSync(coupleId);
   }
   async function refreshPairStatus(user){
     if(!user)return;
@@ -381,7 +699,8 @@
     catch{authMessage('Salin kode undangan secara manual.')}
   });
   async function signOut(){
-    if(watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null}
+    await stopLocationSharing(true);
+    stopLocationRealtime();
     await supabase.auth.signOut();
     showGate('Kamu sudah keluar dari akun.');
   }
@@ -397,9 +716,9 @@
   function renderSavings(){const sum=total(),goal=state.goal;const pct=goal.target?Math.min(100,sum/goal.target*100):0;document.getElementById('goalNameTop').textContent=(goal.name||'OUR GOAL').toUpperCase();document.getElementById('savingTotal').textContent=money(sum);document.getElementById('goalProgressText').textContent=money(sum)+' terkumpul';document.getElementById('goalPercent').textContent=pct.toFixed(1)+'%';document.getElementById('goalProgressBar').style.width=pct+'%';document.getElementById('statSaving').textContent=money(sum);document.getElementById('transactions').innerHTML=goal.entries.length?goal.entries.slice().reverse().slice(0,7).map(x=>'<div class="transaction"><div class="transaction-icon">＋</div><div><strong>'+esc(x.note||'Kontribusi tabungan')+'</strong><small>'+esc(state.names[x.by]||x.by)+' · '+new Date(x.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+'</small></div><div class="money">+'+money(x.amount)+'</div></div>').join(''):'<div class="empty"><b>Belum ada kontribusi</b>Catat setoran pertama kalian di sini.</div>'}
   function renderMemories(){const arr=state.memories||[];document.getElementById('memoryCount').textContent=arr.length+' moments';document.getElementById('statMemories').textContent=arr.length;document.getElementById('memoryList').innerHTML=arr.length?arr.slice().reverse().map(x=>{const d=new Date(x.date+'T00:00:00');return '<div class="memory"><div class="memory-date"><b>'+d.getDate()+'</b><small>'+d.toLocaleDateString('id-ID',{month:'short'})+'</small></div><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.body||'')+'</p><small class="muted" style="font-size:9px">Saved by '+esc(state.names[x.by]||x.by)+'</small></div></div>'}).join(''):'<div class="empty"><b>Your story starts here.</b>Simpan momen pertama yang ingin kalian ingat.</div>'}
   function render(){document.documentElement.style.setProperty('--accent',state.theme||'#a47e78');document.documentElement.style.setProperty('--accent-soft',hexMix(state.theme||'#a47e78'));document.body.classList.toggle('dark',!!state.dark);if(state.dark){document.documentElement.style.setProperty('--bg','#222321');document.documentElement.style.setProperty('--surface','#2c2d2a');document.documentElement.style.setProperty('--surface2','#383936');document.documentElement.style.setProperty('--ink','#f1eee8');document.documentElement.style.setProperty('--muted','#aaa79f');document.documentElement.style.setProperty('--line','#41423e')}else{document.documentElement.style.setProperty('--bg','#f7f5f1');document.documentElement.style.setProperty('--surface','#fff');document.documentElement.style.setProperty('--surface2','#f2efea');document.documentElement.style.setProperty('--ink','#282724');document.documentElement.style.setProperty('--muted','#88847d');document.documentElement.style.setProperty('--line','#e9e5de')}
-    const d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('avatarA').textContent=(state.names.A||'A').slice(0,1).toUpperCase();document.getElementById('avatarB').textContent=(state.names.B||'B').slice(0,1).toUpperCase();document.getElementById('daysTogether').textContent=state.relationshipDate?Math.max(0,Math.floor((Date.now()-new Date(state.relationshipDate+'T00:00:00').getTime())/86400000)):'♡';document.getElementById('heroTitle').textContent=(state.names.A||'You')+' & '+(state.names.B||'Partner');document.getElementById('heroSubtitle').textContent='Another day to make something beautiful together.';document.getElementById('homeQuestion').textContent=currentQ();document.getElementById('dailyQuestion').textContent=currentQ();document.getElementById('statCheckin').textContent=Object.values(checks()).filter(Boolean).length+'/4';renderChecks('checkList');renderChecks('homeChecks');renderMoods();renderAnswers();renderSavings();renderMemories();document.getElementById('profileForm').elements.nameA.value=state.names.A||'';document.getElementById('profileForm').elements.nameB.value=state.names.B||'';document.getElementById('relationshipDate').value=state.relationshipDate||'';document.getElementById('customColor').value=state.theme||'#a47e78';document.getElementById('darkMode').checked=!!state.dark;document.getElementById('themes').querySelectorAll('.swatch').forEach(b=>b.classList.toggle('selected',b.dataset.color.toLowerCase()===(state.theme||'').toLowerCase()));}
+    const d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('avatarA').textContent=(state.names.A||'A').slice(0,1).toUpperCase();document.getElementById('avatarB').textContent=(state.names.B||'B').slice(0,1).toUpperCase();document.getElementById('daysTogether').textContent=state.relationshipDate?Math.max(0,Math.floor((Date.now()-new Date(state.relationshipDate+'T00:00:00').getTime())/86400000)):'♡';document.getElementById('heroTitle').textContent=(state.names.A||'You')+' & '+(state.names.B||'Partner');document.getElementById('heroSubtitle').textContent='Another day to make something beautiful together.';document.getElementById('homeQuestion').textContent=currentQ();document.getElementById('dailyQuestion').textContent=currentQ();document.getElementById('statCheckin').textContent=Object.values(checks()).filter(Boolean).length+'/4';renderChecks('checkList');renderChecks('homeChecks');renderMoods();renderAnswers();renderSavings();renderMemories();document.getElementById('profileForm').elements.nameA.value=state.names.A||'';document.getElementById('profileForm').elements.nameB.value=state.names.B||'';document.getElementById('relationshipDate').value=state.relationshipDate||'';document.getElementById('customColor').value=state.theme||'#a47e78';document.getElementById('darkMode').checked=!!state.dark;document.getElementById('themes').querySelectorAll('.swatch').forEach(b=>b.classList.toggle('selected',b.dataset.color.toLowerCase()===(state.theme||'').toLowerCase()));renderLiveLocations();}
   function hexMix(h){try{const v=h.replace('#','');const r=parseInt(v.slice(0,2),16),g=parseInt(v.slice(2,4),16),b=parseInt(v.slice(4,6),16);return 'rgba('+r+','+g+','+b+',.13)'}catch{return '#f2e8e5'}}
-  function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'})}
+  function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});if(page==='together')setTimeout(()=>{ensureLiveMap();if(liveMap)liveMap.invalidateSize();renderLiveLocations()},180)}
   document.addEventListener('click',e=>{const n=e.target.closest('[data-page],[data-go]');if(n){go(n.dataset.page||n.dataset.go);return}const c=e.target.closest('[data-check]');if(c){const id=c.dataset.check;checks()[id]=!checks()[id];save();return}const m=e.target.closest('[data-mood]');if(m){state.moods[todayKey()]=m.dataset.mood;save();return}const ch=e.target.closest('[data-choice]');if(ch){state.choices[todayKey()]=ch.dataset.choice;document.getElementById('choiceResult').textContent='Jawabanmu: '+ch.dataset.choice+'. Ajak pasangan memilih juga dan bandingkan jawabannya.';return}});
   document.getElementById('saveAnswer').addEventListener('click',()=>{const input=document.getElementById('answerInput');if(!input.value.trim())return toast('Tulis jawabanmu terlebih dahulu.');state.answers[todayKey()]=state.answers[todayKey()]||{};const by=activeRole;state.answers[todayKey()][by]=input.value.trim();input.value='';save();toast('Jawaban tersimpan di perangkat ini.')});
   document.getElementById('saveKind').addEventListener('click',()=>{const v=document.getElementById('kindNote').value.trim();if(!v)return toast('Tulis pesan kecil terlebih dahulu.');state.kindNotes.push({text:v,date:todayKey()});document.getElementById('kindNote').value='';save();toast('Little note saved.')});
@@ -411,7 +730,7 @@
   document.getElementById('themes').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(b){state.theme=b.dataset.color;save()}});
   document.getElementById('customColor').addEventListener('input',e=>{state.theme=e.target.value;save()});
   document.getElementById('darkMode').addEventListener('change',e=>{state.dark=e.target.checked;save()});
-  document.getElementById('locationBtn').addEventListener('click',()=>{if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;document.getElementById('locationBtn').textContent='Share location';document.getElementById('locationStatus').textContent='Location sharing is off';document.getElementById('locationDot').classList.remove('on');return}if(!navigator.geolocation)return toast('Browser ini tidak mendukung geolocation.');document.getElementById('locationStatus').textContent='Meminta izin lokasi...';watchId=navigator.geolocation.watchPosition(pos=>{const lat=pos.coords.latitude.toFixed(5),lng=pos.coords.longitude.toFixed(5);document.getElementById('locationBtn').textContent='Stop sharing';document.getElementById('locationStatus').textContent='Location is being shared on this device';document.getElementById('locationDot').classList.add('on');const box=document.getElementById('locationDetails');box.style.display='block';box.innerHTML='Koordinat: '+lat+', '+lng+' · akurasi ±'+Math.round(pos.coords.accuracy)+' m<br><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lng+'#map=16/'+lat+'/'+lng+'">Open map ↗</a>'},err=>{watchId=null;document.getElementById('locationStatus').textContent=err.message||'Location unavailable';document.getElementById('locationDot').classList.remove('on');toast('Lokasi tidak dapat diakses. Periksa izin browser.')},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})});
+  document.getElementById('locationBtn').addEventListener('click',toggleLocationSharing);
   document.getElementById('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='together-demo-backup.json';a.click();URL.revokeObjectURL(url)});
   document.getElementById('resetData').addEventListener('click',()=>{if(confirm('Hapus dan reset seluruh data bersama untuk kedua pasangan? Tindakan ini memengaruhi kedua perangkat.')){state=defaults();save();toast('Data bersama berhasil direset.')}});
   bootstrapAuth();
