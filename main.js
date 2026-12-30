@@ -156,8 +156,9 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
         document.getElementById('locationStatus').textContent='Layanan Android berjalan, tetapi belum memperoleh koordinat GPS.';
       }
       startNativeStatusMonitor();
+      await refreshLiveLocations();
       renderLiveLocations();
-      if(!isResume)toast('Permintaan lokasi diterima. Menunggu GPS dan konfirmasi server.');
+      if(!isResume)toast('Layanan Android aktif. Menunggu koordinat pertama; peta akan diperbarui otomatis setelah server menerimanya.');
       return true;
     }catch(error){nativeTrackingActive=false;document.getElementById('locationStatus').textContent=error?.message||'Gagal memulai layanan lokasi Android.';toast(error?.message||'Gagal memulai layanan lokasi Android.');return false;}
     finally{if(button)button.disabled=!currentCoupleId;renderLiveLocations();}
@@ -175,7 +176,7 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
       }else if(status.lastUploadStatus!==0){
         document.getElementById('locationStatus').textContent='GPS ditemukan, tetapi pengiriman gagal (kode '+status.lastUploadStatus+'): '+(status.lastUploadError||'Periksa sesi dan izin Supabase.');
       }else if(!status.lastFixAt){
-        document.getElementById('locationStatus').textContent='Layanan berjalan, tetapi Android belum memberikan koordinat GPS. Aktifkan Lokasi presisi dan coba di area terbuka.';
+        document.getElementById('locationStatus').textContent='Layanan Android aktif, tetapi belum mendapat GPS fix. Pastikan izin Lokasi presisi aktif, matikan mode hemat baterai sementara, lalu tunggu di area terbuka.';
       }else{
         document.getElementById('locationStatus').textContent='Koordinat ditemukan ('+(status.lastProvider||'GPS')+', akurasi '+(status.lastAccuracy>=0?Math.round(status.lastAccuracy)+' m':'—')+'). Menunggu konfirmasi server.';
       }
