@@ -94,6 +94,35 @@
     @media(max-width:850px){.location-dashboard-grid{grid-template-columns:1fr}#liveMap{height:380px}.location-side{grid-template-columns:1fr 1fr}.location-control{grid-column:1/-1}}
     @media(max-width:560px){.location-dashboard{padding:13px}.location-dashboard-grid{gap:12px}#liveMap{height:300px;min-height:260px}.location-side{grid-template-columns:1fr}.location-control{grid-column:auto}.location-measures{gap:6px}}
 
+
+    .brand-mark{animation:heartBreathe 4.8s ease-in-out infinite;transform-origin:center}
+    .hero:after{animation:orbitGlow 18s ease-in-out infinite alternate}
+    .card{transition:transform .32s cubic-bezier(.2,.7,.2,1),box-shadow .32s ease,border-color .32s ease}
+    .card:hover{transform:translateY(-2px);box-shadow:0 16px 42px rgba(76,55,49,.075);border-color:color-mix(in srgb,var(--accent) 20%,var(--line))}
+    .btn,.mood,.nav button{transition:transform .24s cubic-bezier(.2,.75,.2,1),background .24s ease,box-shadow .24s ease,color .24s ease}
+    .btn:active,.mood:active{transform:scale(.965)}
+    .mood.selected{animation:moodBloom .38s ease}
+    .partner-mood-wrap{margin-top:14px}
+    .partner-mood-card{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:15px;background:linear-gradient(115deg,var(--accent-soft),var(--surface2));border:1px solid color-mix(in srgb,var(--accent) 15%,var(--line));animation:softRise .45s ease both}
+    .partner-mood-emoji{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--surface);font-size:22px;box-shadow:0 4px 12px rgba(60,45,40,.06)}
+    .partner-mood-card div{display:grid;gap:3px;min-width:0}
+    .partner-mood-card small,.kind-note-item small{font-size:9px;letter-spacing:.7px;color:var(--muted)}
+    .partner-mood-card strong{font-size:13px}
+    .partner-mood-card div span{font-size:10px;color:var(--muted)}
+    .mood-heart{margin-left:auto;color:var(--accent);animation:heartBreathe 2.8s ease-in-out infinite}
+    .partner-mood-empty{font-size:11px;color:var(--muted);padding:12px 13px;border:1px dashed var(--line);border-radius:13px;background:color-mix(in srgb,var(--surface2) 55%,transparent);line-height:1.55}
+    .kind-notes-list{display:grid;gap:9px;margin-top:15px}
+    .kind-note-item{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:14px;background:linear-gradient(120deg,var(--accent-soft),var(--surface2));animation:softRise .42s ease both}
+    .kind-note-heart{color:var(--accent);font-size:19px;line-height:1.1;animation:heartBreathe 3.2s ease-in-out infinite}
+    .kind-note-item p{margin:0 0 5px;font-size:12px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
+    .kind-note-item small{letter-spacing:0}
+    @keyframes heartBreathe{0%,100%{transform:scale(1);opacity:.78}50%{transform:scale(1.09);opacity:1}}
+    @keyframes orbitGlow{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:.7}100%{transform:translate3d(-16px,12px,0) rotate(8deg);opacity:1}}
+    @keyframes moodBloom{0%{transform:scale(.92)}65%{transform:scale(1.06)}100%{transform:scale(1)}}
+    @keyframes softRise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+    @media(hover:none){.card:hover{transform:none;box-shadow:var(--shadow)}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
   </style>
 </head>
 <body>
@@ -187,7 +216,7 @@
             </div>
             <div class="notice location-note">Pembaruan lokasi berjalan selama halaman Together tetap aktif. Jika aplikasi ditutup atau browser menghentikan proses di latar belakang, sinyal akan dianggap tidak aktif setelah 90 detik tanpa pembaruan. Saat berbagi dimatikan, pin kuning menunjukkan posisi terakhir yang dikirim. Kecepatan dihitung dari GPS, bukan identifikasi jenis kendaraan.</div>
           </div>
-          <div class="card"><div class="section-title"><h3>How are you today?</h3><small id="moodDate"></small></div><div class="mood-list" id="moodList"><button class="mood" data-mood="happy">☺<span>Happy</span></button><button class="mood" data-mood="calm">☁<span>Calm</span></button><button class="mood" data-mood="tired">☾<span>Tired</span></button><button class="mood" data-mood="sad">☹<span>Sad</span></button><button class="mood" data-mood="stressed">〰<span>Stressed</span></button></div><div class="notice">Mood bukan penilaian. Ini cara sederhana memberi tahu pasangan apa yang sedang dirasakan.</div></div>
+          <div class="card"><div class="section-title"><h3>How are you today?</h3><small id="moodDate"></small></div><div class="mood-list" id="moodList"><button class="mood" data-mood="happy">☺<span>Happy</span></button><button class="mood" data-mood="calm">☁<span>Calm</span></button><button class="mood" data-mood="tired">☾<span>Tired</span></button><button class="mood" data-mood="sad">☹<span>Sad</span></button><button class="mood" data-mood="stressed">〰<span>Stressed</span></button></div><div class="notice">Mood bukan penilaian. Ini cara sederhana memberi tahu pasangan apa yang sedang dirasakan.</div><div id="partnerMood" class="partner-mood-wrap" aria-live="polite"></div></div>
         </div>
         <div class="card" style="margin-top:15px"><div class="section-title"><h3>Daily check-in</h3><small>Small acts of care</small></div><div id="checkList"></div></div>
       </section>
@@ -197,7 +226,7 @@
         <div class="card"><div class="eyebrow">TODAY'S DEEP TALK</div><div class="question" id="dailyQuestion"></div><div class="field"><label id="answerLabel">Your answer</label><textarea id="answerInput" placeholder="Ceritakan dengan jujur, tidak perlu terburu-buru..."></textarea></div><div class="form-actions"><button class="btn" id="saveAnswer">Save answer</button></div><div id="answers"></div></div>
         <div class="grid two-col" style="margin-top:15px">
           <div class="card"><div class="section-title"><h3>Would you rather?</h3><small>Quick chemistry game</small></div><div class="question" style="font-size:18px" id="wouldYouRather">Liburan ke pantai atau kabin di pegunungan?</div><div class="grid" style="grid-template-columns:1fr 1fr"><button class="btn secondary" data-choice="Pantai">Pantai ☼</button><button class="btn secondary" data-choice="Pegunungan">Pegunungan ♧</button></div><div class="notice" id="choiceResult">Pilih jawabanmu, lalu bandingkan dengan pasangan.</div></div>
-          <div class="card"><div class="section-title"><h3>One kind thing</h3><small>Today's little challenge</small></div><div class="question" style="font-size:18px">Sampaikan satu hal yang kamu hargai dari pasangan hari ini.</div><div class="field"><textarea id="kindNote" placeholder="Aku menghargai kamu karena..."></textarea></div><div class="form-actions"><button class="btn" id="saveKind">Save little note</button></div></div>
+          <div class="card"><div class="section-title"><h3>One kind thing</h3><small>Today's little challenge</small></div><div class="question" style="font-size:18px">Sampaikan satu hal yang kamu hargai dari pasangan hari ini.</div><div class="field"><textarea id="kindNote" placeholder="Aku menghargai kamu karena..."></textarea></div><div class="form-actions"><button class="btn" id="saveKind">Kirim pesan kecil ♡</button></div><div class="kind-notes-list" id="kindNotesList" aria-live="polite"></div></div>
         </div>
       </section>
 
