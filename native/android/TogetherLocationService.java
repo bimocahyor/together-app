@@ -193,6 +193,7 @@ public class TogetherLocationService extends Service implements LocationListener
                 LocationManager.GPS_PROVIDER, 5000L, 5f, this, Looper.getMainLooper()
             );
             requested = true;
+            requestOneFreshFix(LocationManager.GPS_PROVIDER);
             try {
                 Location cached = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
                 if (cached != null && lastLocation == null) onLocationChanged(cached);
@@ -203,12 +204,27 @@ public class TogetherLocationService extends Service implements LocationListener
                 LocationManager.NETWORK_PROVIDER, 10000L, 15f, this, Looper.getMainLooper()
             );
             requested = true;
+            requestOneFreshFix(LocationManager.NETWORK_PROVIDER);
             try {
                 Location cached = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
                 if (cached != null && lastLocation == null) onLocationChanged(cached);
             } catch (SecurityException ignored) {}
         }
         if (!requested) throw new IllegalStateException("GPS atau layanan lokasi perangkat sedang nonaktif.");
+    }
+
+    @androidx.annotation.RequiresApi(api = Build.VERSION_CODES.R)
+    private void requestOneFreshFix(String provider) {
+        try {
+            locationManager.getCurrentLocation(provider, null, getMainExecutor(), location -> {
+                if (location != null && !stopRequested) onLocationChanged(location);
+                else Log.i(TAG, "Waiting for first location fix from " + provider);
+            });
+        } catch (SecurityException error) {
+            Log.w(TAG, "Permission denied requesting GPS fix from " + provider, error);
+        } catch (Exception error) {
+            Log.w(TAG, "Could not request fresh GPS fix from " + provider, error);
+        }
     }
 
     @Override
@@ -236,6 +252,7 @@ public class TogetherLocationService extends Service implements LocationListener
             .putLong("last_latitude_bits", Double.doubleToRawLongBits(location.getLatitude()))
             .putLong("last_longitude_bits", Double.doubleToRawLongBits(location.getLongitude()))
             .putLong("last_location_time", location.getTime())
+            .putString("gps_state", "fix_received")
             .putString("last_location_provider", location.getProvider() == null ? "unknown" : location.getProvider())
             .putFloat("last_location_accuracy", location.hasAccuracy() ? location.getAccuracy() : -1f)
             .apply();
@@ -302,6 +319,7 @@ public class TogetherLocationService extends Service implements LocationListener
             prefs.edit()
                 .putInt("last_upload_status", response.status)
                 .putString("last_upload_error", response.status >= 200 && response.status < 300 ? "" : response.body)
+                .putString("gps_state", response.status >= 200 && response.status < 300 ? "uploaded" : "upload_failed")
                 .apply();
             if (response.status < 200 || response.status >= 300) {
                 Log.w(TAG, "Supabase location update returned HTTP " + response.status + ": " + response.body);
