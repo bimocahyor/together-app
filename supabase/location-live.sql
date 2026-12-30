@@ -82,3 +82,7 @@ exception
     raise notice 'supabase_realtime publication was not found. Enable Realtime for public.couple_locations in the Supabase Dashboard.';
 end;
 $$;
+
+
+-- Ask PostgREST to refresh its schema cache so the REST API can see the new table.
+notify pgrst, 'reload schema';
