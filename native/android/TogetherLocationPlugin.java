@@ -74,7 +74,13 @@ public class TogetherLocationPlugin extends Plugin {
             expiresAt, userId, coupleId, role
         );
         SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        prefs.edit().putString("startup_state", "starting").putString("startup_error", "").apply();
+        prefs.edit()
+            .putString("startup_state", "starting")
+            .putString("startup_error", "")
+            .putLong("last_location_time", 0L)
+            .putInt("last_upload_status", 0)
+            .putString("last_upload_error", "")
+            .apply();
 
         Intent intent = new Intent(getContext(), TogetherLocationService.class);
         try {
