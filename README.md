@@ -47,3 +47,11 @@ The browser config is stored in `supabase-config.js`. It contains only the proje
 
 The repository publishes the root static site through GitHub Actions. After committing changes, check the repository's Actions tab and open:
 `https://bimocahyor.github.io/together-app/`
+
+## Sync hardening update
+
+After deploying the latest frontend, run `supabase/sync-hardening.sql` once in the Supabase SQL Editor. It creates the authenticated `merge_couple_data` RPC used for atomic deep-merge synchronization across both partners. Do not run it in a different Supabase project.
+
+This update also makes mood, daily choices, check-ins, and kind notes partner-aware and visible on both devices. Existing check-ins are retained as the current account's historical entries where possible; new check-ins are stored separately for Partner A and Partner B.
+
+For Android live location, install the latest APK on both devices. The app now distinguishes the Android foreground service running from a GPS fix successfully uploaded to Supabase. The location status area reports GPS wait and HTTP upload errors instead of showing an unverified active state.
