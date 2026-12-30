@@ -62,8 +62,13 @@ window.TogetherNative = Object.freeze({ TogetherLocation, LocalNotifications });
       if(!remembered)return;
       try{
         const tracking=await window.TogetherNative.TogetherLocation.isTracking();
+        const saved=await window.TogetherNative.TogetherLocation.getSession();
+        if(saved?.userStopped){
+          try{localStorage.removeItem(key)}catch(error){}
+          document.getElementById("locationStatus").textContent="Berbagi lokasi sebelumnya dimatikan dari notifikasi.";
+          return;
+        }
         if(tracking?.running){
-          const saved=await window.TogetherNative.TogetherLocation.getSession();
           if(saved?.accessToken&&saved?.refreshToken)await supabase.auth.setSession({access_token:saved.accessToken,refresh_token:saved.refreshToken});
           nativeTrackingActive=true;renderLiveLocations();
           const sessionResult=await supabase.auth.getSession();
