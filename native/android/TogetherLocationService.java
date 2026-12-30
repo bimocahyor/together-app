@@ -236,6 +236,8 @@ public class TogetherLocationService extends Service implements LocationListener
             .putLong("last_latitude_bits", Double.doubleToRawLongBits(location.getLatitude()))
             .putLong("last_longitude_bits", Double.doubleToRawLongBits(location.getLongitude()))
             .putLong("last_location_time", location.getTime())
+            .putString("last_location_provider", location.getProvider() == null ? "unknown" : location.getProvider())
+            .putFloat("last_location_accuracy", location.hasAccuracy() ? location.getAccuracy() : -1f)
             .apply();
 
         if (worker != null && !stopRequested) worker.execute(() -> uploadLocation(lastLocation, true));
@@ -270,7 +272,12 @@ public class TogetherLocationService extends Service implements LocationListener
             String baseUrl = trimSlash(prefs.getString("supabase_url", ""));
             String publishableKey = prefs.getString("publishable_key", "");
             String accessToken = ensureFreshAccessToken(baseUrl, publishableKey);
-            if (isBlank(accessToken)) return;
+            if (isBlank(accessToken)) {
+                prefs.edit().putInt("last_upload_status", -2)
+                    .putString("last_upload_error", "Sesi Supabase tidak dapat diperbarui. Buka Together dan login kembali.")
+                    .apply();
+                return;
+            }
 
             JSONObject body = new JSONObject();
             body.put("user_id", prefs.getString("user_id", ""));
