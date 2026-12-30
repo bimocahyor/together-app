@@ -143,6 +143,10 @@ public class TogetherLocationPlugin extends Plugin {
         result.put("startupState", prefs.getString("startup_state", "unknown"));
         result.put("startupError", prefs.getString("startup_error", ""));
         result.put("lastFixAt", prefs.getLong("last_location_time", 0L));
+        result.put("lastLatitude", Double.longBitsToDouble(prefs.getLong("last_latitude_bits", Double.doubleToRawLongBits(Double.NaN))));
+        result.put("lastLongitude", Double.longBitsToDouble(prefs.getLong("last_longitude_bits", Double.doubleToRawLongBits(Double.NaN))));
+        result.put("lastProvider", prefs.getString("last_location_provider", ""));
+        result.put("lastAccuracy", prefs.getFloat("last_location_accuracy", -1f));
         result.put("lastUploadStatus", prefs.getInt("last_upload_status", 0));
         result.put("lastUploadError", prefs.getString("last_upload_error", ""));
         call.resolve(result);
