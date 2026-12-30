@@ -73,15 +73,39 @@ public class TogetherLocationPlugin extends Plugin {
             getContext(), supabaseUrl, publishableKey, accessToken, refreshToken,
             expiresAt, userId, coupleId, role
         );
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        prefs.edit().putString("startup_state", "starting").putString("startup_error", "").apply();
 
         Intent intent = new Intent(getContext(), TogetherLocationService.class);
         try {
             ContextCompat.startForegroundService(getContext(), intent);
-            JSObject result = new JSObject();
-            result.put("started", true);
-            result.put("message", "Layanan lokasi latar belakang dimulai.");
-            call.resolve(result);
+            new Thread(() -> {
+                long deadline = System.currentTimeMillis() + 10000L;
+                String state = "starting";
+                String errorMessage = "";
+                while (System.currentTimeMillis() < deadline) {
+                    state = prefs.getString("startup_state", "starting");
+                    errorMessage = prefs.getString("startup_error", "");
+                    if ("running".equals(state) || "failed".equals(state)) break;
+                    try { Thread.sleep(200L); } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+                if (!"running".equals(state)) {
+                    String message = !isBlank(errorMessage) ? errorMessage :
+                        "Android belum mengonfirmasi layanan lokasi berjalan. Periksa izin lokasi dan GPS perangkat.";
+                    call.reject(message, "LOCATION_SERVICE_NOT_RUNNING");
+                    return;
+                }
+                JSObject result = new JSObject();
+                result.put("started", true);
+                result.put("running", true);
+                result.put("message", "Layanan lokasi Android berhasil dimulai.");
+                call.resolve(result);
+            }, "TogetherLocationStartCheck").start();
         } catch (Exception error) {
+            prefs.edit().putString("startup_state", "failed").putString("startup_error", error.getMessage()).apply();
             call.reject("Tidak dapat memulai layanan lokasi Android: " + error.getMessage());
         }
     }
@@ -102,6 +126,19 @@ public class TogetherLocationPlugin extends Plugin {
     public void isTracking(PluginCall call) {
         JSObject result = new JSObject();
         result.put("running", isServiceRunning());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSObject result = new JSObject();
+        result.put("running", isServiceRunning());
+        result.put("startupState", prefs.getString("startup_state", "unknown"));
+        result.put("startupError", prefs.getString("startup_error", ""));
+        result.put("lastFixAt", prefs.getLong("last_location_time", 0L));
+        result.put("lastUploadStatus", prefs.getInt("last_upload_status", 0));
+        result.put("lastUploadError", prefs.getString("last_upload_error", ""));
         call.resolve(result);
     }
 
