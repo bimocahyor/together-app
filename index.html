@@ -548,6 +548,10 @@
     if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null}
     if(pairingChannel){supabase.removeChannel(pairingChannel);pairingChannel=null}
     stopLocationRealtime();
+    if(watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null}
+    if(locationHeartbeatTimer){clearInterval(locationHeartbeatTimer);locationHeartbeatTimer=null}
+    liveLocations={A:null,B:null};lastLocalFix=null;lastLocationWriteAt=0;
+    Object.values(liveMarkers).forEach(marker=>{if(liveMap)liveMap.removeLayer(marker)});liveMarkers={};
     currentUser=null;currentCoupleId=null;activeRole=null;
     document.getElementById('appShell').classList.remove('unlocked');
     authForm.hidden=false;pairPanel.hidden=true;
