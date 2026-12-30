@@ -137,10 +137,11 @@ public class TogetherLocationService extends Service implements LocationListener
 
         Intent stopIntent = new Intent(this, TogetherLocationService.class);
         stopIntent.setAction(ACTION_STOP);
-        PendingIntent stopPendingIntent = PendingIntent.getService(
-            this, 1, stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        PendingIntent stopPendingIntent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? PendingIntent.getForegroundService(this, 1, stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)
+            : PendingIntent.getService(this, 1, stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
@@ -249,7 +250,7 @@ public class TogetherLocationService extends Service implements LocationListener
     }
 
     private void stopNow(int startId) {
-        markTracking(false);
+        markTracking(false, true);
         stopForeground(true);
         stopSelf(startId);
     }
@@ -384,7 +385,17 @@ public class TogetherLocationService extends Service implements LocationListener
     }
 
     private void markTracking(boolean value) {
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("is_tracking", value).apply();
+        SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean("is_tracking", value);
+        if (value) editor.putBoolean("user_stopped", false);
+        editor.apply();
+    }
+
+    private void markTracking(boolean value, boolean userStopped) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean("is_tracking", value)
+            .putBoolean("user_stopped", userStopped)
+            .apply();
     }
 
     private void removeLocationUpdates() {
